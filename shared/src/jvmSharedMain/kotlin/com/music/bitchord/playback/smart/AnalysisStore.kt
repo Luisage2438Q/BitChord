@@ -77,12 +77,57 @@ class AnalysisStore(
     }
 
     /** Reads [trackId]'s stored analysis, or null when there isn't one. */
-    fun load(trackId: String): TrackAnalysis? {
-        if (trackId.isBlank()) return null
-        if (known[trackId] == false) return null
-        val file = File(directory, fileNameFor(trackId))
+    fun load(trackId: String): TrackAnalysis? = loadByCacheKey(trackId, trackId)?.analysis
+
+    /**
+     * Batch lookup across memory/disk cache using fallback keys:
+     * `ISRC -> normalized artist+title -> trackId`.
+     *
+     * Prefers a full `"local"` analysis over a `"metadata"` analysis if both exist,
+     * and reports active negative-cache markers (`unavailableUntilMs > nowMs`).
+     */
+    fun loadBatch(
+        requests: List<CacheLookupRequest>,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Map<String, CacheLookupResult> {
+        if (requests.isEmpty()) return emptyMap()
+        val out = HashMap<String, CacheLookupResult>(requests.size)
+        for (req in requests) {
+            if (req.trackId.isBlank() || out.containsKey(req.trackId)) continue
+            val keys = lookupKeysFor(req)
+            var bestAnalysis: TrackAnalysis? = null
+            var negativelyCached = false
+            for (key in keys) {
+                val entry = loadByCacheKey(key, req.trackId, nowMs) ?: continue
+                if (entry.analysis != null && entry.analysis.isUsable) {
+                    if (bestAnalysis == null || (bestAnalysis.isMetadataOnly && !entry.analysis.isMetadataOnly)) {
+                        bestAnalysis = entry.analysis
+                    }
+                    if (!bestAnalysis.isMetadataOnly) break
+                }
+                if (entry.isNegativelyCached) {
+                    negativelyCached = true
+                }
+            }
+            if (bestAnalysis != null) {
+                out[req.trackId] = CacheLookupResult(analysis = bestAnalysis, isNegativelyCached = false)
+            } else if (negativelyCached) {
+                out[req.trackId] = CacheLookupResult(analysis = null, isNegativelyCached = true)
+            }
+        }
+        return out
+    }
+
+    private fun loadByCacheKey(
+        cacheKey: String,
+        targetTrackId: String,
+        nowMs: Long = System.currentTimeMillis(),
+    ): CacheLookupResult? {
+        if (cacheKey.isBlank()) return null
+        if (known[cacheKey] == false) return null
+        val file = File(directory, fileNameFor(cacheKey))
         if (!file.exists()) {
-            known[trackId] = false
+            known[cacheKey] = false
             return null
         }
         return runCatching {
@@ -91,15 +136,24 @@ class AnalysisStore(
             // way, and a wrong beat grid is worse than none — so it is dropped
             // and re-earned rather than migrated.
             require(stored.version == SCHEMA_VERSION) { "schema ${stored.version}" }
-            stored.toAnalysis(trackId)
+            if (stored.bpm > 0.0) {
+                CacheLookupResult(analysis = stored.toAnalysis(targetTrackId), isNegativelyCached = false)
+            } else if (stored.unavailableUntilMs > nowMs) {
+                CacheLookupResult(analysis = null, isNegativelyCached = true)
+            } else {
+                // Expired negative-cache entry: delete quietly so caller can retry.
+                file.delete()
+                known[cacheKey] = false
+                null
+            }
         }
             .onFailure {
                 // A half-written or outdated file is worth exactly nothing and
                 // costs a re-analysis to replace, so it goes rather than being
                 // returned as a partly-filled result.
-                AnalysisLog.warn("Discarding unreadable analysis for $trackId", it)
+                AnalysisLog.warn("Discarding unreadable analysis for $cacheKey", it)
                 file.delete()
-                known[trackId] = false
+                known[cacheKey] = false
             }
             .getOrNull()
     }
@@ -108,25 +162,75 @@ class AnalysisStore(
      * Stores [analysis]. Silently does nothing for a result with no usable
      * tempo: a failure is cheap to rediscover and worth rediscovering, since
      * the reason for it is usually missing bytes rather than the track itself.
+     *
+     * Never overwrites an existing full `"local"` analysis with a `"metadata"` one.
      */
-    fun save(trackId: String, analysis: TrackAnalysis) {
+    fun save(
+        trackId: String,
+        analysis: TrackAnalysis,
+        isrc: String? = null,
+        artist: String? = null,
+        title: String? = null,
+    ) {
         if (trackId.isBlank() || !analysis.isUsable) return
+        val stored = Stored.of(analysis)
+        val keys = buildList {
+            add(trackId)
+            isrcKey(isrc)?.let(::add)
+            normalizedTrackKey(artist, title)?.let(::add)
+        }.distinct()
+        for (key in keys) {
+            if (analysis.isMetadataOnly) {
+                val existing = loadByCacheKey(key, trackId)?.analysis
+                if (existing != null && existing.isUsable && !existing.isMetadataOnly) continue
+            }
+            writeStored(key, stored)
+        }
+        prune()
+    }
+
+    /**
+     * Records a negative-cache expiration (`unavailableUntilMs`) when a metadata provider
+     * marks a track as terminally unavailable with `retry_after_days`.
+     */
+    fun saveNegativeCache(
+        request: CacheLookupRequest,
+        retryAfterDays: Int,
+        nowMs: Long = System.currentTimeMillis(),
+    ) {
+        if (retryAfterDays <= 0) return
+        val untilMs = nowMs + retryAfterDays.toLong() * MILLIS_PER_DAY
+        val marker = Stored(
+            version = SCHEMA_VERSION,
+            source = TrackAnalysis.SOURCE_METADATA,
+            unavailableUntilMs = untilMs,
+        )
+        val keys = lookupKeysFor(request)
+        for (key in keys) {
+            // Never overwrite an already usable analysis with a negative-cache marker.
+            val existing = loadByCacheKey(key, request.trackId, nowMs)?.analysis
+            if (existing != null && existing.isUsable) continue
+            writeStored(key, marker)
+        }
+        prune()
+    }
+
+    private fun writeStored(cacheKey: String, stored: Stored) {
         runCatching {
             directory.mkdirs()
-            val file = File(directory, fileNameFor(trackId))
+            val file = File(directory, fileNameFor(cacheKey))
             // Written aside and moved into place, so a kill mid-write leaves the old entry
             // rather than a truncated one.
             val temporary = File(directory, file.name + ".tmp")
             try {
-                temporary.writeText(json.encodeToString(Stored.serializer(), Stored.of(analysis)))
+                temporary.writeText(json.encodeToString(Stored.serializer(), stored))
                 moveInto(temporary, file)
             } finally {
                 // A no-op once the move has taken it.
                 temporary.delete()
             }
-            known[trackId] = true
-        }.onFailure { AnalysisLog.warn("Could not store analysis for $trackId", it) }
-        prune()
+            known[cacheKey] = true
+        }.onFailure { AnalysisLog.warn("Could not store analysis for $cacheKey", it) }
     }
 
     /**
@@ -203,6 +307,8 @@ class AnalysisStore(
         val tailBeats: StoredBeats? = null,
         val vocalWindows: List<StoredCurve> = emptyList(),
         val levelWindows: List<StoredCurve> = emptyList(),
+        val source: String = TrackAnalysis.SOURCE_LOCAL,
+        val unavailableUntilMs: Long = 0L,
     ) {
         fun toAnalysis(trackId: String) = TrackAnalysis(
             status = TrackAnalysis.STATUS_READY,
@@ -233,6 +339,7 @@ class AnalysisStore(
             tailBeats = tailBeats?.toSide(),
             vocalWindows = vocalWindows.map { it.toWindow() },
             levelWindows = levelWindows.map { it.toWindow() },
+            source = source,
         )
 
         companion object {
@@ -263,6 +370,7 @@ class AnalysisStore(
                 tailBeats = analysis.tailBeats?.let(StoredBeats::of),
                 vocalWindows = analysis.vocalWindows.map(StoredCurve::of),
                 levelWindows = analysis.levelWindows.map(StoredCurve::of),
+                source = analysis.source,
             )
         }
     }
@@ -322,8 +430,8 @@ class AnalysisStore(
         }
     }
 
-    private companion object {
-        const val DIRECTORY = "smart_analysis"
+    companion object {
+        private const val DIRECTORY = "smart_analysis"
 
         /**
          * Bump whenever a stored number starts being computed differently.
@@ -331,13 +439,65 @@ class AnalysisStore(
          * re-analysis costs seconds, and a beat grid interpreted under the wrong
          * assumptions is silently wrong for the life of the file.
          */
-        const val SCHEMA_VERSION = 3
+        private const val SCHEMA_VERSION = 3
 
         /** A few thousand tracks' worth, at tens of kilobytes each. */
-        const val MAX_ENTRIES = 2_000
+        private const val MAX_ENTRIES = 2_000
+
+        private const val MILLIS_PER_DAY = 86_400_000L
 
         /** Milliseconds is finer than anything downstream distinguishes. */
-        fun round(value: Double): Double =
+        private fun round(value: Double): Double =
             if (value.isFinite()) Math.round(value * 1000.0) / 1000.0 else 0.0
+
+        /** Fallback key order: ISRC -> normalized artist+title -> trackId. */
+        internal fun lookupKeysFor(req: CacheLookupRequest): List<String> = buildList(3) {
+            isrcKey(req.isrc)?.let(::add)
+            normalizedTrackKey(req.artist, req.title)?.let(::add)
+            if (req.trackId.isNotBlank()) add(req.trackId)
+        }.distinct()
+
+        internal fun isrcKey(isrc: String?): String? {
+            val cleaned = isrc?.trim()?.uppercase()?.filter { it.isLetterOrDigit() }
+            return if (!cleaned.isNullOrEmpty() && cleaned.length == 12) "isrc:$cleaned" else null
+        }
+
+        internal fun normalizedTrackKey(artist: String?, title: String?): String? {
+            val a = normalizeToken(artist)
+            val t = normalizeToken(title)
+            if (a.isEmpty() || t.isEmpty()) return null
+            return "meta:$a|$t"
+        }
+
+        private fun normalizeToken(raw: String?): String {
+            if (raw.isNullOrBlank()) return ""
+            val nfd = java.text.Normalizer.normalize(raw, java.text.Normalizer.Form.NFD)
+            val sb = StringBuilder(nfd.length)
+            var lastSpace = true
+            for (ch in nfd) {
+                if (Character.getType(ch) == Character.NON_SPACING_MARK.toInt()) continue
+                val lower = ch.lowercaseChar()
+                if (lower.isLetterOrDigit()) {
+                    sb.append(lower)
+                    lastSpace = false
+                } else if (!lastSpace) {
+                    sb.append(' ')
+                    lastSpace = true
+                }
+            }
+            return sb.toString().trim()
+        }
     }
 }
+
+data class CacheLookupRequest(
+    val trackId: String,
+    val title: String = "",
+    val artist: String = "",
+    val isrc: String? = null,
+)
+
+data class CacheLookupResult(
+    val analysis: TrackAnalysis?,
+    val isNegativelyCached: Boolean = false,
+)

@@ -267,7 +267,19 @@ object MixPlanner {
 
     /** "A minor" → 8A on the Camelot wheel, as (number, minor); null for anything else. */
     fun camelot(key: String): Pair<Int, Boolean>? {
-        val parts = key.trim().split(' ')
+        val trimmed = key.trim()
+        if (trimmed.isEmpty()) return null
+        // Direct Camelot notation (e.g. "4A", "11B") from metadata providers.
+        if (trimmed.length in 2..3) {
+            val suffix = trimmed.last().uppercaseChar()
+            if (suffix == 'A' || suffix == 'B') {
+                val number = trimmed.dropLast(1).toIntOrNull()
+                if (number != null && number in 1..12) {
+                    return number to (suffix == 'A')
+                }
+            }
+        }
+        val parts = trimmed.split(' ')
         val pitch = PITCH[parts.firstOrNull()] ?: return null
         val minor = when (parts.getOrNull(1)?.lowercase()) {
             "minor" -> true

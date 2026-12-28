@@ -63,7 +63,13 @@ import java.util.Locale
  * plain fade.
  */
 @UnstableApi
-class TrackAnalyzer(private val context: Context, private val cache: AudioCache) {
+class TrackAnalyzer(
+    private val context: Context,
+    private val cache: AudioCache,
+    private val metadataProvider: BpmKeyMetadataProvider = FreqBlogBpmKeyProvider(
+        apiKeyProvider = { com.music.bitchord.BuildConfig.FREQBLOG_API_KEY },
+    ),
+) {
 
     // The weights are downloaded rather than shipped; see [AutomixModels]. Until
     // they arrive, these throw, and the trackers answer with no evidence.
@@ -278,6 +284,154 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         }
 
     /**
+     * Batch-reads existing analyses from memory and [AnalysisStore] using normalized
+     * fallback keys (`ISRC -> normalized artist+title -> trackId`) so quality upgrades
+     * (e.g. AAC -> FLAC) reuse cached entries.
+     */
+    suspend fun loadAnalysesBatch(queries: List<BpmKeyQuery>): Map<String, TrackAnalysis> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            if (queries.isEmpty()) return@withContext emptyMap()
+            val loaded = HashMap<String, TrackAnalysis>(queries.size)
+            val diskLookups = ArrayList<CacheLookupRequest>(queries.size)
+            for (q in queries) {
+                if (q.trackId.isBlank() || loaded.containsKey(q.trackId)) continue
+                val mem = results[q.trackId]
+                if (mem != null && mem.isUsable) {
+                    loaded[q.trackId] = mem
+                    com.music.bitchord.playback.TrackAnalysisBadges.publish(q.trackId, mem)
+                } else {
+                    diskLookups.add(
+                        CacheLookupRequest(
+                            trackId = q.trackId,
+                            title = q.track,
+                            artist = q.artist,
+                            isrc = q.isrc,
+                        ),
+                    )
+                }
+            }
+            if (diskLookups.isNotEmpty()) {
+                val diskHits = store.loadBatch(diskLookups)
+                for ((id, entry) in diskHits) {
+                    val analysis = entry.analysis ?: continue
+                    if (analysis.isUsable) {
+                        results.putIfAbsent(id, analysis)
+                        loaded[id] = analysis
+                        com.music.bitchord.playback.TrackAnalysisBadges.publish(id, analysis)
+                    }
+                }
+            }
+            loaded
+        }
+
+    /**
+     * Resolves BPM, Camelot key, and energy for [queries]:
+     * 1. Batch-reads memory and [AnalysisStore] (`ISRC -> normalized artist+title -> trackId`).
+     * 2. Queries unresolved, non-negatively-cached tracks via [metadataProvider] (`POST /bulk`).
+     * 3. Persists hits (`source = "metadata"`) and negative-cache markers immediately, and
+     *    publishes UI badges so queue sorting and badges update without heavy audio decoding.
+     */
+    suspend fun resolveMetadataBatch(queries: List<BpmKeyQuery>): Map<String, TrackAnalysis> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            if (queries.isEmpty()) return@withContext emptyMap()
+            val resolved = HashMap<String, TrackAnalysis>(queries.size)
+            val diskLookups = ArrayList<CacheLookupRequest>(queries.size)
+            val queryById = LinkedHashMap<String, BpmKeyQuery>(queries.size)
+
+            for (q in queries) {
+                if (q.trackId.isBlank() || queryById.containsKey(q.trackId)) continue
+                queryById[q.trackId] = q
+                val mem = results[q.trackId]
+                if (mem != null && mem.isUsable) {
+                    resolved[q.trackId] = mem
+                    com.music.bitchord.playback.TrackAnalysisBadges.publish(q.trackId, mem)
+                } else {
+                    diskLookups.add(
+                        CacheLookupRequest(
+                            trackId = q.trackId,
+                            title = q.track,
+                            artist = q.artist,
+                            isrc = q.isrc,
+                        ),
+                    )
+                }
+            }
+
+            val misses = ArrayList<BpmKeyQuery>()
+            if (diskLookups.isNotEmpty()) {
+                val diskResults = store.loadBatch(diskLookups)
+                for (req in diskLookups) {
+                    val hit = diskResults[req.trackId]
+                    val analysis = hit?.analysis
+                    if (analysis != null && analysis.isUsable) {
+                        results.putIfAbsent(req.trackId, analysis)
+                        resolved[req.trackId] = analysis
+                        com.music.bitchord.playback.TrackAnalysisBadges.publish(req.trackId, analysis)
+                    } else if (hit?.isNegativelyCached != true) {
+                        queryById[req.trackId]?.let(misses::add)
+                    }
+                }
+            }
+
+            if (misses.isEmpty()) return@withContext resolved
+
+            val remote = runCatching { metadataProvider.resolveBatch(misses) }
+                .onFailure { Log.w(TAG, "Metadata batch lookup failed", it) }
+                .getOrDefault(emptyMap())
+
+            for ((trackId, meta) in remote) {
+                val q = queryById[trackId] ?: continue
+                if (meta.hasUsableTempo) {
+                    val bpmDouble = meta.bpm!!.toDouble()
+                    val camelot = meta.camelotKey.orEmpty()
+                    val energyCurve = meta.energy?.let { e ->
+                        listOf(EnergySample(time = 0.0, energy = e.toDouble().coerceIn(0.0, 1.0)))
+                    } ?: emptyList()
+                    val analysis = TrackAnalysis(
+                        status = TrackAnalysis.STATUS_READY,
+                        trackId = trackId,
+                        bpm = bpmDouble,
+                        beatInterval = if (bpmDouble > 0.0) 60.0 / bpmDouble else 0.0,
+                        beatConfidence = 0.0,
+                        key = camelot,
+                        keyConfidence = if (camelot.isNotBlank()) METADATA_KEY_CONFIDENCE else 0.0,
+                        energyCurve = energyCurve,
+                        source = TrackAnalysis.SOURCE_METADATA,
+                    )
+                    // Never overwrite an already-computed local full analysis.
+                    val existing = results[trackId]
+                    val chosen = if (existing != null && existing.isUsable && !existing.isMetadataOnly) {
+                        existing
+                    } else {
+                        results[trackId] = analysis
+                        analysis
+                    }
+                    store.save(
+                        trackId = trackId,
+                        analysis = analysis,
+                        isrc = q.isrc,
+                        artist = q.artist,
+                        title = q.track,
+                    )
+                    resolved[trackId] = chosen
+                    com.music.bitchord.playback.TrackAnalysisBadges.publish(trackId, chosen)
+                } else if (meta.terminalUnavailable) {
+                    store.saveNegativeCache(
+                        request = CacheLookupRequest(
+                            trackId = trackId,
+                            title = q.track,
+                            artist = q.artist,
+                            isrc = q.isrc,
+                        ),
+                        retryAfterDays = meta.retryAfterDays ?: DEFAULT_NEGATIVE_CACHE_DAYS,
+                    )
+                }
+            }
+
+            resolved
+        }
+
+    /**
      * Looks [trackId] up on disk, once, off the playback thread.
      *
      * Deliberately not folded into [analysisFor], which is called several times
@@ -403,6 +557,7 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
         }
         val supersedable = when {
             recorded == null -> false
+            recorded.isMetadataOnly -> true
             trackId in provisional -> usableComplete
             else -> !recorded.isUsable && untried
         }
@@ -456,9 +611,9 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
                 // earlier, when it had not. Without this check a track measured
                 // in an earlier session is restored and then immediately spends
                 // seven seconds recomputing the identical numbers. A provisional
-                // result is exempt: superseding one is the whole point of it.
+                // or metadata-only result is exempt: superseding one is the whole point.
                 val landed = results[trackId]
-                if (landed != null && landed.isUsable && trackId !in provisional) return@execute
+                if (landed != null && landed.isUsable && trackId !in provisional && !landed.isMetadataOnly) return@execute
                 // The queue this task sat in is single-threaded, so a party
                 // started while the track ahead of it was being measured. Every
                 // task behind that one turns into this return, which drains the
@@ -1642,5 +1797,11 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
          * whose first attempt covered only a few seconds.
          */
         const val HEAD_RETRY_GROWTH = 2
+
+        /** Key confidence assigned to catalog metadata Camelot keys (above HarmonicQueueSorter threshold). */
+        const val METADATA_KEY_CONFIDENCE = 0.85
+
+        /** Fallback negative-cache TTL in days when a metadata provider reports terminal unavailability. */
+        const val DEFAULT_NEGATIVE_CACHE_DAYS = 14
     }
 }

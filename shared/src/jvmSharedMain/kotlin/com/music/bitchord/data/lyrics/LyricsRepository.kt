@@ -351,6 +351,9 @@ object LyricsRepository {
         isrcs.put(videoId, isrc)
     }
 
+    /** Returns a previously resolved ISRC for [videoId] from the in-memory LRU, if any. */
+    fun cachedIsrc(videoId: String): String? = if (videoId.isBlank()) null else isrcs[videoId]
+
     /**
      * Documents fetched during one lookup, by URL, so two sources after the
      * same file make one request between them. That is the ordinary case, not

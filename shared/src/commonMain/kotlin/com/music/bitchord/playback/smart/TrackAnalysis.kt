@@ -113,6 +113,8 @@ data class TrackAnalysis(
      * judge one bar's loudness, which the 240-point [energyCurve] is not.
      */
     val levelWindows: List<CurveWindow> = emptyList(),
+    /** Origin of this analysis: [SOURCE_LOCAL] (audio DSP/ONNX) or [SOURCE_METADATA] (catalog lookup). */
+    val source: String = SOURCE_LOCAL,
 ) {
     /**
      * Whether this analysis actually describes a track, as opposed to standing
@@ -127,8 +129,13 @@ data class TrackAnalysis(
      */
     val isUsable: Boolean get() = status == STATUS_READY && bpm > 0
 
+    /** True when this entry only holds catalog metadata (BPM/key/energy) without local beatgrid/cues. */
+    val isMetadataOnly: Boolean get() = source == SOURCE_METADATA
+
     companion object {
         const val STATUS_READY = "ready"
+        const val SOURCE_LOCAL = "local"
+        const val SOURCE_METADATA = "metadata"
     }
 }
 

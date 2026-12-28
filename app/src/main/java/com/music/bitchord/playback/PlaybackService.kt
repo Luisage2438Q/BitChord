@@ -1180,6 +1180,7 @@ class PlaybackService : MediaLibraryService() {
     private var queueUndoEdit: QueueUndoEdit? = null
     private var queueUndoExpiryJob: Job? = null
     private var harmonicPreanalyzeJob: Job? = null
+    private var queueMetadataWarmupJob: Job? = null
     private var queueUndoRestoreBatch: QueueUndoRestoreBatch? = null
     private var queueUndoRouteRevision = 0L
     private var queueUndoInvalidationRevision = 0L
@@ -3793,42 +3794,71 @@ class PlaybackService : MediaLibraryService() {
         val upcoming = before.items.subList(upcomingStart, before.items.size)
         if (upcoming.size < 2) return false
 
-        val trackIds = buildSet(upcoming.size + 1) {
-            add(before.items[currentIndex].mediaId)
-            upcoming.forEach { add(it.mediaId) }
+        val currentItem = before.items[currentIndex]
+        // Priority 1: ensure current and next tracks get full local audio analysis
+        // for beatgrid / cue points ("Best Part" / "Instrumental").
+        val priorityLocalItems = buildList(2) {
+            add(currentItem)
+            upcoming.firstOrNull()?.let(::add)
         }
-        val analyses = trackAnalyzer.loadAnalyses(trackIds)
+        requestAnalysisBatch(priorityLocalItems)
+
+        // Priority 2: batch-read existing cache (ISRC -> normalized artist+title -> trackId)
+        // for the current track + up to 100 upcoming tracks immediately before reordering.
+        val bulkWindow = upcoming.take(HarmonicSortConstants.HARMONIC_BULK_WINDOW)
+        val allQueries = buildList(bulkWindow.size + 1) {
+            add(currentItem.toBpmKeyQuery())
+            bulkWindow.forEach { add(it.toBpmKeyQuery()) }
+        }
+        val cachedAnalyses = trackAnalyzer.loadAnalysesBatch(allQueries)
         if (queueUndoFingerprint() != before) return false
 
-        val window = upcoming.take(HarmonicSortConstants.HARMONIC_PREANALYZE_WINDOW)
-        val anchorId = before.items[currentIndex].mediaId
-        val missingInWindow = window.filter { analyses[it.mediaId]?.isUsable != true }
+        val anchorId = currentItem.mediaId
+        val missingAfterCache = bulkWindow.filter { cachedAnalyses[it.mediaId]?.isUsable != true }
+        val anchorMissingAfterCache = cachedAnalyses[anchorId]?.isUsable != true
+
+        // Query remaining misses in bulk via FreqBlog POST /bulk (chunks <= 50, max 2 in flight).
+        val analyses = if (missingAfterCache.isNotEmpty() || anchorMissingAfterCache) {
+            publishStickyQueueNotice(
+                getString(
+                    R.string.queue_analyzing_for_automix,
+                    bulkWindow.size - missingAfterCache.size,
+                    bulkWindow.size,
+                ),
+            )
+            trackAnalyzer.resolveMetadataBatch(allQueries)
+        } else {
+            cachedAnalyses
+        }
+        if (queueUndoFingerprint() != before) return false
+
+        val missingInWindow = bulkWindow.filter { analyses[it.mediaId]?.isUsable != true }
         val anchorMissing = analyses[anchorId]?.isUsable != true
-        val readyInWindow = window.size - missingInWindow.size
+        val readyInWindow = bulkWindow.size - missingInWindow.size
 
-        // If fewer than 2 upcoming tracks (or less than half the window) are analyzed,
-        // pre-analyze the missing tracks in the background and auto-sort when ready.
-        val needsPreanalysis = missingInWindow.isNotEmpty() &&
-            (readyInWindow < 2 || readyInWindow * 2 < window.size)
+        // Only fall back to local audio pre-analysis wait if both cache and FreqBlog
+        // left fewer than 2 upcoming tracks resolved (decoupled from heavy beatgrid decode).
+        val localFallbackTargets = missingInWindow.take(HarmonicSortConstants.HARMONIC_LOCAL_FALLBACK_WINDOW)
+        val needsLocalFallbackWait = localFallbackTargets.isNotEmpty() && readyInWindow < 2
 
-        if (needsPreanalysis) {
+        if (needsLocalFallbackWait) {
             val targets = buildList {
-                if (anchorMissing) add(before.items[currentIndex])
-                addAll(missingInWindow)
+                if (anchorMissing) add(currentItem)
+                addAll(localFallbackTargets)
             }
             startHarmonicPreanalysisAndSort(
                 expectedCurrentMediaId = anchorId,
-                windowItems = window,
+                windowItems = localFallbackTargets,
                 targets = targets,
             )
             return true
         }
 
-        // Enough tracks are already analyzed: sort immediately, and quietly warm up
-        // badges for any remaining unanalyzed tracks in the window.
+        // Enough tracks are resolved (from cache + FreqBlog): sort immediately, and
+        // quietly warm up lightweight local analysis only for unresolved misses.
         val sorted = applyHarmonicSortNow(before, analyses)
-        if (missingInWindow.isNotEmpty()) {
-            requestAnalysisBatch(missingInWindow)
+        if (localFallbackTargets.isNotEmpty()) {
+            requestAnalysisBatch(localFallbackTargets)
         }
         return sorted
     }
@@ -3851,7 +3881,7 @@ class PlaybackService : MediaLibraryService() {
                     return@launch
                 }
 
-                // Request head analysis for any target not yet analyzed or running.
+                // Request local fallback analysis for unresolved tracks only.
                 requestAnalysisBatch(targets)
 
                 val readyCount = windowIds.count { trackAnalyzer.analysisFor(it).isUsable }
@@ -3872,20 +3902,58 @@ class PlaybackService : MediaLibraryService() {
                 if (current.items[current.currentIndex].mediaId != expectedCurrentMediaId) return@withLock
                 val upcomingStart = current.currentIndex + 1
                 if (upcomingStart >= current.items.size) return@withLock
-                val ids = buildSet(current.items.size - current.currentIndex) {
+                val queries = buildList(current.items.size - current.currentIndex) {
                     for (i in current.currentIndex until current.items.size) {
-                        add(current.items[i].mediaId)
+                        add(current.items[i].toBpmKeyQuery())
                     }
                 }
-                val freshAnalyses = trackAnalyzer.loadAnalyses(ids)
+                val freshAnalyses = trackAnalyzer.loadAnalysesBatch(queries)
                 applyHarmonicSortNow(current, freshAnalyses)
             }
         }
     }
 
+    private fun MediaItem.toBpmKeyQuery(): com.music.bitchord.playback.smart.BpmKeyQuery {
+        val song = toSong()
+        return com.music.bitchord.playback.smart.BpmKeyQuery(
+            trackId = mediaId,
+            track = song.title,
+            artist = song.artist,
+            isrc = com.music.bitchord.data.lyrics.LyricsRepository.cachedIsrc(mediaId),
+        )
+    }
+
+    /**
+     * Cancels any stale warm-up job when a new queue/playlist is loaded, then:
+     * - Priority 1: triggers full local analysis for current and next track (beatgrid/cues).
+     * - Priority 2: batch-reads cache and resolves up to 100 upcoming tracks via FreqBlog /bulk.
+     */
+    private fun scheduleQueueMetadataWarmup(items: List<MediaItem>, startIndex: Int) {
+        queueMetadataWarmupJob?.cancel()
+        queueMetadataWarmupJob = null
+        if (items.isEmpty() || ListenTogether.state.value.inParty || AppSettings.karaokeEnabled.value) return
+
+        val safeStart = startIndex.coerceIn(0, items.lastIndex)
+        val priorityLocal = buildList(2) {
+            add(items[safeStart])
+            if (safeStart + 1 <= items.lastIndex) add(items[safeStart + 1])
+        }
+        requestAnalysisBatch(priorityLocal)
+
+        val window = items.subList(
+            safeStart,
+            minOf(items.size, safeStart + 1 + HarmonicSortConstants.HARMONIC_BULK_WINDOW),
+        )
+        val queries = window.map { it.toBpmKeyQuery() }
+        queueMetadataWarmupJob = scope.launch(Dispatchers.IO) {
+            trackAnalyzer.resolveMetadataBatch(queries)
+        }
+    }
+
     private fun requestAnalysisBatch(items: List<MediaItem>) {
         for (item in items) {
-            if (trackAnalyzer.analysisFor(item.mediaId).isUsable) continue
+            val existing = trackAnalyzer.analysisFor(item.mediaId)
+            if (existing.isUsable && !existing.isMetadataOnly) continue
             val uri = item.localConfiguration?.uri ?: continue
             val durationSec = parseDurationSeconds(item.toSong().durationText)
             trackAnalyzer.request(item.mediaId, uri, durationSec)
@@ -4003,7 +4071,10 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private object HarmonicSortConstants {
-        const val HARMONIC_PREANALYZE_WINDOW = 10
+        /** Up to 100 upcoming tracks (2 chunks of 50) resolved via cache + FreqBlog /bulk. */
+        const val HARMONIC_BULK_WINDOW = 100
+        /** Bounded local audio fallback window only for tracks unresolved by cache and FreqBlog. */
+        const val HARMONIC_LOCAL_FALLBACK_WINDOW = 10
         const val HARMONIC_PREANALYZE_TIMEOUT_MS = 30_000L
     }
 
@@ -10706,8 +10777,11 @@ class PlaybackService : MediaLibraryService() {
 
         override fun setMediaItems(mediaItems: List<MediaItem>, resetPosition: Boolean) {
             if (refused()) return
+            harmonicPreanalyzeJob?.cancel()
+            harmonicPreanalyzeJob = null
             onAutoMixInterruptingIntent()
             super.setMediaItems(mediaItems, resetPosition)
+            scheduleQueueMetadataWarmup(mediaItems, startIndex = 0)
         }
 
         override fun setMediaItems(
@@ -10716,8 +10790,11 @@ class PlaybackService : MediaLibraryService() {
             startPositionMs: Long,
         ) {
             if (refused()) return
+            harmonicPreanalyzeJob?.cancel()
+            harmonicPreanalyzeJob = null
             onAutoMixInterruptingIntent()
             super.setMediaItems(mediaItems, startIndex, startPositionMs)
+            scheduleQueueMetadataWarmup(mediaItems, startIndex = startIndex)
         }
 
         // Every other way the running order can change from outside: Play next,
