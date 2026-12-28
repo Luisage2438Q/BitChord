@@ -503,8 +503,8 @@ class WordSyncTest {
         assertTrue(held("ah", 1_500).growingWords.isNotEmpty())
         assertTrue(held("holding", 900).growingWords.isEmpty())
         assertTrue(held("holding", 1_500).growingWords.isNotEmpty())
-        // Past seven letters there is no wave left to run, however long it goes.
-        assertTrue(held("standing", 4_000).growingWords.isEmpty())
+        // Past ten letters there is no wave left to run, however long it goes.
+        assertTrue(held("understanding", 4_000).growingWords.isEmpty())
     }
 
     @Test
