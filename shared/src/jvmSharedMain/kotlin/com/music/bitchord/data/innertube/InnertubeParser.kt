@@ -740,7 +740,7 @@ object InnertubeParser {
         val subtitleRuns = columns.getOrNull(1)
             .o("musicResponsiveListItemFlexColumnRenderer").o("text").a("runs").orEmpty()
         val subtitle = subtitleRuns.joinToString("") { it.s("text").orEmpty() }
-        val parts = subtitle.split(" • ").filter { it.isNotBlank() }
+        val parts = subtitle.split(SUBTITLE_SEPARATOR).map(String::trim).filter { it.isNotBlank() }
         // A search row states its runtime in the subtitle; an album's own rows
         // do not — the release is billed once in the header and the per-track
         // duration sits in a `fixedColumns` entry off to the right instead.
@@ -921,7 +921,7 @@ object InnertubeParser {
 
         val subtitleRuns = renderer.o("subtitle").a("runs").orEmpty()
         val subtitle = subtitleRuns.joinToString("") { it.s("text").orEmpty() }
-        val parts = subtitle.split(" • ").filter { it.isNotBlank() }
+        val parts = subtitle.split(SUBTITLE_SEPARATOR).map(String::trim).filter { it.isNotBlank() }
         val duration = parts.lastOrNull()?.takeIf { it.matches(DURATION) }
         val rowType = parts.firstOrNull { it.lowercase(Locale.ROOT) in TYPE_WORDS }
             ?.lowercase(Locale.ROOT)
@@ -1427,7 +1427,12 @@ object InnertubeParser {
         // the leading runs before the first bullet are the credit.
         val bylineRuns = renderer.o("longBylineText").a("runs").orEmpty()
         val byline = bylineRuns.map { it.s("text").orEmpty() }
-        val artist = byline.takeWhile { !it.contains("•") }.joinToString("").trim()
+        val rawArtist = byline.takeWhile { !it.contains("•") && !it.contains("·") }.joinToString("").trim()
+        val artist = if (rawArtist.isBlank() || rawArtist.lowercase(Locale.ROOT) in TYPE_WORDS) {
+            artistFromSubtitle(byline.joinToString(""))
+        } else {
+            rawArtist
+        }
         // Those same runs link out to the artist and album pages, which is
         // how a track started from the queue knows where it came from.
         val credits = creditsOf(bylineRuns)

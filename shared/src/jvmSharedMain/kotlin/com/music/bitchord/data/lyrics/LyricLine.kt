@@ -587,23 +587,23 @@ private fun Char.isJoinedScript(): Boolean =
     this in '֐'..'᯿' || this in '\u1CD0'..'\u1CFF' || this in '\uA8E0'..'\uA8FF' || this in '\u200C'..'\u200D'
 
 /** Longest word worth running a wave through; past this it reads as a ripple. */
-private const val GROW_MAX_CHARS = 7
+private const val GROW_MAX_CHARS = 10
 
 /** How long a word of each length has to be held before it qualifies. */
-private const val GROW_MIN_SOLO_MS = 1_100L
-private const val GROW_MIN_SHORT_MS = 1_360L
-private const val GROW_SHORT_STEP_MS = 140L
-private const val GROW_MIN_FOUR_MS = 1_050L
-private const val GROW_MIN_LONG_MS = 900L
-private const val GROW_MS_PER_CHAR = 200L
+private const val GROW_MIN_SOLO_MS = 750L
+private const val GROW_MIN_SHORT_MS = 900L
+private const val GROW_SHORT_STEP_MS = 110L
+private const val GROW_MIN_FOUR_MS = 720L
+private const val GROW_MIN_LONG_MS = 650L
+private const val GROW_MS_PER_CHAR = 130L
 
-private const val GROW_DECAY_LONG_CHARS = 5
-private const val GROW_DECAY_QUICK_MS = 1_200f
-private const val GROW_DECAY_QUICK_FLOOR_MS = 800f
-private const val GROW_DECAY_LONG = 0.4f
-private const val GROW_DECAY_QUICK = 0.3f
+private const val GROW_DECAY_LONG_CHARS = 6
+private const val GROW_DECAY_QUICK_MS = 1_000f
+private const val GROW_DECAY_QUICK_FLOOR_MS = 650f
+private const val GROW_DECAY_LONG = 0.35f
+private const val GROW_DECAY_QUICK = 0.25f
 private const val GROW_DECAY_QUICK_TINY = 0.1f
-private const val GROW_DECAY_MAX = 0.7f
+private const val GROW_DECAY_MAX = 0.65f
 
 /**
  * Each letter starts this far — as a share of the word's own length — after the
@@ -623,8 +623,8 @@ private const val GROW_OUT = 0.75f
 private const val GROW_REST = 1f
 
 /** The window over which a longer hold earns more of the treatment. */
-private const val GROW_RAMP_MIN_MS = 400f
-private const val GROW_RAMP_MAX_MS = 3_000f
+private const val GROW_RAMP_MIN_MS = 300f
+private const val GROW_RAMP_MAX_MS = 2_100f
 
 /** Swell every qualifying letter gets, and the range the hold adds on top. */
 private const val GROW_BASE_SHORT = 0.05f
@@ -641,13 +641,13 @@ private const val GROW_SCALE_TRIM = 0.98f
 private const val GROW_SHIFT_EM = 25f / 34f
 
 /** The bloom's floor, and what the hold adds to it. */
-private const val GROW_BLOOM_FLOOR = 0.35f
-private const val GROW_BLOOM_RANGE = 0.45f
-private const val GROW_BLOOM_PACE_MS = 1_500f
-private const val GROW_BLOOM_PACE_MAX = 1.1f
-private const val GROW_BLOOM_SHORT = 0.85f
-private const val GROW_BLOOM_LONG = 1.1f
+private const val GROW_BLOOM_FLOOR = 0.48f
+private const val GROW_BLOOM_RANGE = 0.52f
+private const val GROW_BLOOM_PACE_MS = 1_050f
+private const val GROW_BLOOM_PACE_MAX = 1.25f
+private const val GROW_BLOOM_SHORT = 0.92f
+private const val GROW_BLOOM_LONG = 1.15f
 
 /** A word held this long lifts as far as it is going to. */
-private const val GROW_LIFT_PACE_MS = 2_000f
-private const val GROW_LIFT_FLOOR = 0.3f
+private const val GROW_LIFT_PACE_MS = 1_600f
+private const val GROW_LIFT_FLOOR = 0.35f
