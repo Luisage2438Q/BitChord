@@ -1621,4 +1621,7 @@
     <string name="connect_footer">같은 Wi-Fi 또는 이더넷 네트워크, 이 휴대전화의 핫스팟, USB 테더링에서 작동합니다. 페어링한 PC는 다시 시작하거나 IP 주소가 바뀌어도 자동으로 다시 연결됩니다.</string>
     <string name="connect_download_pc">PC용 BitChord 다운로드</string>
     <string name="connect_download_pc_subtitle">데스크톱 앱, GitHub에서 무료</string>
+    <string name="queue_sorted_for_automix">Automix용으로 %2$d곡 중 %1$d곡 정렬됨</string>
+    <string name="queue_sort_harmonic_none">대기열에 분석된 트랙이 아직 없습니다</string>
+    <string name="queue_sort_harmonic_already">대기열이 이미 Automix에 최적화되어 있습니다</string>
 </resources>

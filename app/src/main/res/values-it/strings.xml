@@ -1718,4 +1718,7 @@
     <string name="connect_footer">Funziona sulla stessa rete Wi-Fi o Ethernet, sull’hotspot di questo telefono e tramite tethering USB. Un PC associato si riconnette da solo, anche dopo un riavvio o un cambio di indirizzo IP.</string>
     <string name="connect_download_pc">Scarica BitChord per PC</string>
     <string name="connect_download_pc_subtitle">L’app desktop, gratis su GitHub</string>
+    <string name="queue_sorted_for_automix">%1$d di %2$d brani ordinati per Automix</string>
+    <string name="queue_sort_harmonic_none">Nessun brano analizzato in coda al momento</string>
+    <string name="queue_sort_harmonic_already">La coda è già ottimizzata per Automix</string>
 </resources>

@@ -1751,4 +1751,7 @@
     <string name="connect_footer">ใช้งานได้บนเครือข่าย Wi-Fi หรือ Ethernet เดียวกัน บนฮอตสปอตของโทรศัพท์เครื่องนี้ และผ่านการแชร์อินเทอร์เน็ตทาง USB PC ที่จับคู่แล้วจะเชื่อมต่อใหม่เอง แม้หลังรีสตาร์ตหรือเปลี่ยนที่อยู่ IP</string>
     <string name="connect_download_pc">ดาวน์โหลด BitChord สำหรับ PC</string>
     <string name="connect_download_pc_subtitle">แอปเดสก์ท็อป ฟรีบน GitHub</string>
+    <string name="queue_sorted_for_automix">เรียง %1$d จาก %2$d เพลงสำหรับ Automix แล้ว</string>
+    <string name="queue_sort_harmonic_none">ยังไม่มีเพลงที่วิเคราะห์แล้วในคิว</string>
+    <string name="queue_sort_harmonic_already">คิวเหมาะสำหรับ Automix อยู่แล้ว</string>
 </resources>

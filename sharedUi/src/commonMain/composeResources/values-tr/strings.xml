@@ -237,4 +237,5 @@
         <item quantity="one">%1$d öğe</item>
         <item quantity="other">%1$d öğe</item>
     </plurals>
+    <string name="queue_sort_harmonic">Automix için sırala</string>
 </resources>

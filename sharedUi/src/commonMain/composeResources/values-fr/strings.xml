@@ -237,4 +237,5 @@
         <item quantity="one">%1$d élément</item>
         <item quantity="other">%1$d éléments</item>
     </plurals>
+    <string name="queue_sort_harmonic">Trier pour Automix</string>
 </resources>

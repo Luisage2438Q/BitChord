@@ -1745,4 +1745,7 @@
     <string name="connect_footer">Berfungsi di jaringan Wi-Fi atau Ethernet yang sama, di hotspot ponsel ini, dan lewat tethering USB. PC yang sudah tersambung akan terhubung kembali sendiri, bahkan setelah dimulai ulang atau berganti alamat IP.</string>
     <string name="connect_download_pc">Unduh BitChord untuk PC</string>
     <string name="connect_download_pc_subtitle">Aplikasi desktop, gratis di GitHub</string>
+    <string name="queue_sorted_for_automix">%1$d dari %2$d lagu diurutkan untuk Automix</string>
+    <string name="queue_sort_harmonic_none">Belum ada lagu yang dianalisis di antrean</string>
+    <string name="queue_sort_harmonic_already">Antrean sudah dioptimalkan untuk Automix</string>
 </resources>

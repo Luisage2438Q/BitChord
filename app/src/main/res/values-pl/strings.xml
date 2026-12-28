@@ -1826,4 +1826,7 @@
     <string name="connect_footer">Działa w tej samej sieci Wi-Fi lub Ethernet, przez hotspot tego telefonu i przez udostępnianie internetu przez USB. Sparowany komputer łączy się ponownie sam, nawet po restarcie lub zmianie adresu IP.</string>
     <string name="connect_download_pc">Pobierz BitChord na komputer</string>
     <string name="connect_download_pc_subtitle">Aplikacja na komputer, za darmo na GitHubie</string>
+    <string name="queue_sorted_for_automix">Posortowano %1$d z %2$d utworów dla Automix</string>
+    <string name="queue_sort_harmonic_none">Brak przeanalizowanych utworów w kolejce</string>
+    <string name="queue_sort_harmonic_already">Kolejka jest już zoptymalizowana dla Automix</string>
 </resources>

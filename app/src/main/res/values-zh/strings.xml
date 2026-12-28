@@ -1745,4 +1745,7 @@
     <string name="connect_footer">适用于同一 Wi-Fi 或以太网、本手机的热点以及 USB 网络共享。已配对的电脑会自动重新连接，即使重启或 IP 地址变更后也一样。</string>
     <string name="connect_download_pc">下载电脑版 BitChord</string>
     <string name="connect_download_pc_subtitle">桌面应用，在 GitHub 上免费获取</string>
+    <string name="queue_sorted_for_automix">已为 Automix 排序 %1$d/%2$d 首歌曲</string>
+    <string name="queue_sort_harmonic_none">队列中尚无已分析的歌曲</string>
+    <string name="queue_sort_harmonic_already">队列已针对 Automix 优化</string>
 </resources>

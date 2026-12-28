@@ -1639,4 +1639,7 @@
     <string name="connect_footer">Fungerar i samma Wi-Fi- eller Ethernet-nätverk, via telefonens surfzon och via USB-internetdelning. En parkopplad dator återansluter själv, även efter omstart eller byte av IP-adress.</string>
     <string name="connect_download_pc">Ladda ner BitChord för dator</string>
     <string name="connect_download_pc_subtitle">Datorappen, gratis på GitHub</string>
+    <string name="queue_sorted_for_automix">Sorterade %1$d av %2$d spår för Automix</string>
+    <string name="queue_sort_harmonic_none">Inga analyserade spår i kön ännu</string>
+    <string name="queue_sort_harmonic_already">Kön är redan optimerad för Automix</string>
 </resources>

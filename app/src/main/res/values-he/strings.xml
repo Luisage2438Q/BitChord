@@ -1784,4 +1784,7 @@
     <string name="connect_footer">פועל באותה רשת Wi-Fi או Ethernet, בנקודה החמה של הטלפון ובשיתוף אינטרנט דרך USB. מחשב משויך מתחבר מחדש בעצמו, גם אחרי הפעלה מחדש או שינוי כתובת IP.</string>
     <string name="connect_download_pc">הורדת BitChord למחשב</string>
     <string name="connect_download_pc_subtitle">אפליקציית המחשב, בחינם ב-GitHub</string>
+    <string name="queue_sorted_for_automix">%1$d מתוך %2$d שירים מוינו עבור Automix</string>
+    <string name="queue_sort_harmonic_none">אין עדיין שירים מנותחים בתור</string>
+    <string name="queue_sort_harmonic_already">התור כבר מותאם עבור Automix</string>
 </resources>
