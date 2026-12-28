@@ -1,159 +1,79 @@
 <div align="center">
 
 <br/>
-<br/>
 
-<img src="Logo.png" alt="BitChord app icon" width="200" />
+<img src="Logo.png" alt="Ícono de BitGuapito" width="180" />
 
-# BitChord
+# BitGuapito
 
-### Aesthetic YouTube Music Client
+### El Gilberto es un Guapito y el Diego es Chico Fiel
 
-<br/>
-
-[![Latest release](https://img.shields.io/github/v/release/TeamBitChord/BitChord?style=for-the-badge&labelColor=0d1117)](https://github.com/TeamBitChord/BitChord/releases)
-[![License](https://img.shields.io/github/license/TeamBitChord/BitChord?style=for-the-badge&labelColor=0d1117)](https://github.com/TeamBitChord/BitChord/blob/main/LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/TeamBitChord/BitChord/total?style=for-the-badge&labelColor=0d1117)](https://github.com/TeamBitChord/BitChord/releases)
-[![Listening now](https://api.bitchord.kushagrasingh.in/api/stats/live/badge.svg)](https://api.bitchord.kushagrasingh.in/api/stats/live)
+*Desarrollada por Luis Castañeda (Alias "El Proyectado")*
 
 <br/>
 
-[**Download**](#download) · [**Features**](#features) · [**Contributing**](#contributing) · [**Support**](#support) · [**Disclaimer**](#disclaimer)
+[![Última versión](https://img.shields.io/github/v/release/Luisage2438Q/BitChord?style=for-the-badge&label=Descarga&labelColor=0d1117)](https://github.com/Luisage2438Q/BitChord/releases/tag/latest)
+[![Licencia](https://img.shields.io/github/license/Luisage2438Q/BitChord?style=for-the-badge&label=Licencia&labelColor=0d1117)](LICENSE)
+[![Idioma](https://img.shields.io/badge/Idioma-Espa%C3%B1ol-e63946?style=for-the-badge&labelColor=0d1117)](#novedades)
 
 <br/>
 
-<a href="https://fmhy.net/mobile#youtube-music" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/available/fmhy/cozy.svg" alt="Featured on FMHY" height="55"/></a>
-<a href="https://trendshift.io/repositories/177639?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-177639" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/177639" alt="TeamBitChord%2FBitChord | Trendshift" width="250" height="55"/></a>
+[**Descargar**](#descargar) · [**Novedades vs BitChord**](#novedades) · [**Base y créditos**](#creditos) · [**Aviso legal**](#aviso)
 
 </div>
 
 > [!IMPORTANT]
-> BitChord is not affiliated with, endorsed by, or connected to YouTube or Google in any way. Use it at your own discretion.
+> BitGuapito es una edición personalizada y enfocada en el idioma español basada en [BitChord](https://github.com/TeamBitChord/BitChord). No está afiliada, respaldada ni conectada con YouTube ni Google. Úsala bajo tu propio criterio.
 
 ---
 
 <div align="center">
 
-<img src="Banner.png" alt="BitChord banner" width="100%" />
-
-<h1><a id="features"></a>Features</h1>
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-
-#### Playback
-- **Search, browse and play** anything available on YouTube Music.
-- **Hi-Res lossless audio** — FLAC/ALAC from a configured module source, with YouTube Music as fallback.
-- **Gapless playback with true crossfade**, adjustable 0–12s.
-- **Automix [Beta]** — DJ-style transitions with beat-matching and tempo-stretching.
-- **Offline downloads** — save tracks with embedded metadata.
-- **Local music library** integration.
-- **Background playback** via a proper foreground media session.
-- **Apple-like lyrics animation** — credit to [binimum](https://github.com/binimum/am-lyrics).
-
-#### Connectivity & Accounts
-- **Sign in with your Google account** for personalized content.
-- **Spotify integration** — connect your account to play your playlists and Liked Songs.
-- **Discord Rich Presence** — in-app login, live track/artist/album and progress.
-- **Scrobbling** to Last.fm and ListenBrainz.
-- **Pluggable sources** — add, edit, test and health-check module sources.
-- **Proxy support** — HTTP and SOCKS5 proxies with optional authentication, plus per-source overrides. [Details](docs/PROXY.md).
-
-    </td>
-    <td width="50%" valign="top">
-
-#### Experience
-- **Animated album canvas** — motion artwork on the now-playing screen.
-- **Word-synced lyrics** — word/syllable-level highlighting from multiple sources.
-- **Lyrics providers** — credit to [lrc.red](https://lrc.red), [BiniLyrics](https://github.com/binimum), [BetterLyrics](https://github.com/better-lyrics/better-lyrics), [LyricsPlus](https://github.com/ibratabian17/YouLyPlus), [SimpMusic](https://github.com/maxrave-dev/SimpMusic), [Unison](https://unison.boidu.dev), [Megalobiz](https://www.megalobiz.com), [KuGou](https://www.kugou.com), [LRCLIB](https://lrclib.net) and [Genius](https://genius.com).
-- **Dynamic, artwork-driven theming** — Material palette extracted from album art.
-- **Frosted-glass UI** — Telegram-style translucent bars via Haze, Material 3 theming.
-
-#### Controls & Tweaks
-- **Per-network audio quality** — separate quality ceilings for Wi-Fi and mobile data.
-- **Playback speed control** (0.5×–2.0×) and **skip silence**.
-- **Sleep timer** — fixed presets or "stop after this track".
-- **System equalizer** integration.
-- **Bit-perfect USB exclusive output** — sends lossless tracks to a USB DAC unchanged, at each track's own rate and bit depth. Thanks to [Mornye](https://github.com/mornyeapp/Mornye) for the reference.
-- **Stats for nerds** — codec, bit depth, sample rate, and more on the now-playing screen.
-
-    </td>
-  </tr>
-</table>
+<img src="Banner.png" alt="Banner de BitGuapito" width="100%" />
 
 </div>
+
+<h2 id="descargar">📥 Descargar</h2>
+
+Los enlaces son **públicos y fijos**: siempre descargan la última compilación disponible (sin iniciar sesión y sin descomprimir nada).
+
+| Archivo | Cuándo usarlo | Enlace |
+| --- | --- | --- |
+| **`app-dev-arm64-v8a-debug.apk`** | **Recomendado** (casi todos los teléfonos Android actuales) | [Descargar APK arm64](https://github.com/Luisage2438Q/BitChord/releases/download/latest/app-dev-arm64-v8a-debug.apk) |
+| **`app-dev-universal-debug.apk`** | Alternativa compatible con cualquier arquitectura | [Descargar APK universal](https://github.com/Luisage2438Q/BitChord/releases/download/latest/app-dev-universal-debug.apk) |
+| **Página de la versión** | Ver todos los archivos del último release | [Ir a Releases](https://github.com/Luisage2438Q/BitChord/releases/tag/latest) |
+
+> **Nota de instalación:** Activa *"Instalar apps desconocidas"* en tu navegador o gestor de archivos. Usa siempre el mismo APK (`arm64-v8a`) en cada actualización para que Android instale encima sin pedir desinstalar.
 
 ---
 
-<div align="center">
+<h2 id="novedades">✨ Qué trae BitGuapito frente a BitChord</h2>
 
-<h1><a id="download"></a>Download</h1>
+BitGuapito conserva el motor de reproducción, las letras sincronizadas y el diseño de BitChord, pero suma ajustes y funciones pensadas para nuestra experiencia en español:
 
-<a href="https://github.com/TeamBitChord/BitChord/releases" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/supported/android/cozy.svg" alt="Download for Android" height="55"/></a>
-
-Grab the latest signed APK from the [Releases](https://github.com/TeamBitChord/BitChord/releases) page. Sideloading requires enabling "Install unknown apps" for whichever app you download it with.
-
-On Windows, macOS, Linux or the web? Get **[BitChord for PC](https://github.com/TeamBitChord/BitChord-PC)**.
-
-
-</div>
+- **Rebrand completo a BitGuapito:** en el menú de apps aparece como **BitGuapito**, con pantalla de bienvenida y sección de créditos propias.
+- **Desarrollo enfocado en español:** textos principales, resumen de primera instalación y novedades posteriores a cada actualización escritos directamente en español.
+- **Tuning de Audio (BitNick-Her / Golden Tuning):** *"Utiliza una curva de ecualización personalizada por «mi tata we», para disfrutar mejor el contenido (Solo en BitGuapito)"*.
+- **Ordenamiento armónico y Automix mejorado:** análisis por lotes (`FreqBlog /bulk`), caché normalizada y pre-análisis priorizado de la cola.
+- **Correcciones y estabilidad:** corrección del bug en etiquetas de artista, firma fija para actualizaciones continuas y mejoras en la fluidez de listas.
+- **Escuchar juntos (próximamente):** soporte para servidor propio de fiestas sincronizadas en desarrollo.
 
 ---
 
-<div align="center">
+<h2 id="creditos">🛠️ Créditos y proyecto base</h2>
 
-<h1><a id="contributing"></a>Contributing</h1>
-
-We welcome contributions to BitChord! Please review our [Contributing Guide](CONTRIBUTING.md) and [Code of Conduct](CODE_OF_CONDUCT.md) before submitting a Pull Request.
-
-[**Contributing Guide**](CONTRIBUTING.md) · [**Code of Conduct**](CODE_OF_CONDUCT.md) · [**Maintainers**](MAINTAINERS.md) · [**Additional Docs**](ADDITIONAL.md)
-
-### Thanks to all contributors ❤
-
-<a href="https://github.com/TeamBitChord/BitChord/graphs/contributors">
-  <img src="https://raw.githubusercontent.com/TeamBitChord/BitChord/contributors/contributors.svg" />
-</a>
-
-</div>
+- **BitGuapito:** Desarrollada por **Luis Castañeda (Alias "El Proyectado")**.
+- **Proyecto original:** Basado en **[TeamBitChord/BitChord](https://github.com/TeamBitChord/BitChord)**, software libre bajo licencia GPLv3. Gracias a su equipo y a los proveedores de letras y proyectos comunitarios que hacen posible la base original:
+  - Animación de letras: [binimum/am-lyrics](https://github.com/binimum/am-lyrics)
+  - Proveedores de letras: [lrc.red](https://lrc.red), [BiniLyrics](https://github.com/binimum), [BetterLyrics](https://github.com/better-lyrics/better-lyrics), [LyricsPlus](https://github.com/ibratabian17/YouLyPlus), [SimpMusic](https://github.com/maxrave-dev/SimpMusic), [Unison](https://unison.boidu.dev), [Megalobiz](https://www.megalobiz.com), [KuGou](https://www.kugou.com), [LRCLIB](https://lrclib.net) y [Genius](https://genius.com).
+  - Salida USB bit-perfect de referencia: [Mornye](https://github.com/mornyeapp/Mornye).
 
 ---
 
-<div align="center">
+<h2 id="aviso">⚖️ Aviso legal y licencia</h2>
 
-<h1><a id="support"></a>Support</h1>
+BitGuapito es un reproductor y cliente de terceros independiente. **No** está asociado con Google LLC, YouTube Music, Deezer, Spotify ni ninguna otra plataforma comercial.
 
-BitChord is free and always will be — if it's earned a spot in your rotation, you can chip in here:
-
-<a href="https://ko-fi.com/kushagrasinghx" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/kofi-singular-alt/cozy.svg" alt="Support me on Ko-fi" height="55"/></a>
-<a href="https://paypal.me/kuxhagrasingh" target="_blank" rel="noopener noreferrer"><img src="https://cdn.jsdelivr.net/gh/JMcrafter26/badges@main/src/assets/donate/paypal-plural/cozy.svg" alt="Support us on PayPal" height="55"/></a>
-
-<br/>
-<img src="upi_support.jpg" alt="UPI Support" width="250" />
-
-</div>
-
----
-
-<div align="center">
-
-<h1><a id="disclaimer"></a>Disclaimer & Legal Notice</h1>
-
-BitChord is an independent, community-driven third-party audio player and client. It is **not** associated with Google LLC, YouTube Music, Deezer, Telegram, or any of their parent companies.
-
-* **No Media Hosting:** BitChord does not host, upload, or store copyrighted music files. It operates strictly as an interface to scan local device storage or stream media directly from public, public-facing, or user-authenticated APIs.
-* **Fair Use & API Usage:** This software is created solely for personal research, educational, and fair-use purposes. The user is entirely responsible for ensuring their usage aligns with their local copyright laws and YouTube Terms of Service.
-* **No Ad-Blocking Guarantee:** While BitChord focuses on providing a clean listening environment, it does not guarantee permanent bypasses or modifications to commercial third-party platform conditions.
-* **Copyleft:** BitChord is free software under the GPLv3. The license does not let anyone forbid others from selling or redistributing copies, but any distribution must come with the Corresponding Source under the same license.
-
-</div>
-
----
-
-<div align="center">
-
-<h1><a id="license"></a>License</h1>
-
-This project is licensed under the **GNU General Public License v3.0 (GPLv3)**. See the [LICENSE](LICENSE) file for details.
-
-</div>
+- **Sin alojamiento de música:** la app no aloja, sube ni distribuye archivos con derechos de autor.
+- **Uso personal:** pensada para uso personal y educativo; cada usuario es responsable del cumplimiento de las leyes locales y términos de servicio.
+- **Licencia:** este proyecto se distribuye bajo la **GNU General Public License v3.0 (GPLv3)**. Consulta el archivo [LICENSE](LICENSE) para más detalles.

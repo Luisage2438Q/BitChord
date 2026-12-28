@@ -209,6 +209,9 @@ object Downloads {
             scheduleRecovery(context.applicationContext)
             Log.d(TAG, "restored ${restored.size} pending download job(s)")
         }
+        enqueueScope.launch {
+            DownloadStore.migrateLegacyFolder(context.applicationContext)
+        }
     }
 
     internal fun hasPersistedJobs(): Boolean = synchronized(lock) { pendingJobs.isNotEmpty() }

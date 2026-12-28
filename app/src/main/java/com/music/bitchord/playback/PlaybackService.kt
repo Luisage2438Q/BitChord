@@ -2523,6 +2523,21 @@ class PlaybackService : MediaLibraryService() {
             harmonicPreanalyzeJob?.cancel()
             harmonicPreanalyzeJob = null
             scheduleQueueMetadataWarmup(items, startIndex = startIndex)
+            if (AppSettings.smartFadeEnabled.value &&
+                AppSettings.automixAutoReorderQueue.value &&
+                items.size > startIndex + 2
+            ) {
+                val upcoming = items.subList((startIndex + 1).coerceAtMost(items.size), items.size)
+                val firstAlbum = upcoming.firstOrNull()?.mediaMetadata?.albumTitle?.toString()?.trim()
+                val looksLikeSingleAlbum = !firstAlbum.isNullOrEmpty() &&
+                    upcoming.all { it.mediaMetadata.albumTitle?.toString()?.trim() == firstAlbum }
+                if (!looksLikeSingleAlbum || AppSettings.automixSameAlbum.value) {
+                    harmonicPreanalyzeJob = scope.launch {
+                        delay(1_200L)
+                        sortQueueHarmonicWithUndo()
+                    }
+                }
+            }
         },
     ) { lastPublishedSubtitle }
 

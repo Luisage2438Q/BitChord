@@ -131,18 +131,21 @@ object MixStyles {
             ),
         ),
         // Two tempi that can't be matched: placed on this song's phrase, it drains
-        // out through a rising high-pass while the next opens from a low-pass.
+        // out through a rising high-pass + gentle low-pass while the next opens
+        // from a low-pass with its sub-bass held until the swap.
         MixStyle(
             id = MixStyleId.FILTER_HANDOVER, name = "filter handover", beatMatched = false, onGrid = true,
             bars = 8, minBars = 2, seconds = null, inStartsAt = 0.0, bassSwapAt = 0.5,
             out = mapOf(
                 MixLane.GAIN to equalOut,
                 MixLane.HP to listOf(k(0.0, OPEN_LOW), k(1.0, 1800.0)),
+                MixLane.LP to listOf(k(0.0, OPEN_HIGH), k(0.5, OPEN_HIGH), k(1.0, 7000.0, MixEase.IN)),
                 MixLane.LOW to bassSwapOut(0.5, 0.125),
             ),
             into = mapOf(
                 MixLane.GAIN to equalIn,
                 MixLane.LP to listOf(k(0.0, 350.0), k(1.0, OPEN_HIGH)),
+                MixLane.HP to listOf(k(0.0, 180.0), k(0.45, 160.0), k(0.55, OPEN_LOW, MixEase.OUT)),
                 MixLane.LOW to bassSwapIn(0.5, 0.125),
             ),
         ),
@@ -180,19 +183,22 @@ object MixStyles {
                 MixLane.HIGH to listOf(k(0.0, -8.0), k(1.0, 0.0)),
             ),
         ),
-        // On one tempo: the next song comes up through an opening low-pass in the
-        // first half, this one leaves through a rising high-pass in the second.
+        // On one tempo: dual HP+LP sculpting — the next song opens through a low-pass
+        // with sub-bass high-passed until the swap, while the outgoing clears its lows
+        // via a rising high-pass and tames its top end with a gentle low-pass.
         MixStyle(
             id = MixStyleId.FILTER_SWEEP, name = "filter sweep", beatMatched = true, onGrid = true,
-            bars = 8, minBars = 8, seconds = null, inStartsAt = 0.0, bassSwapAt = 0.5,
+            bars = 16, minBars = 8, seconds = null, inStartsAt = 0.0, bassSwapAt = 0.5,
             out = mapOf(
                 MixLane.GAIN to listOf(k(0.0, 1.0), k(0.5, 0.9), k(1.0, 0.0, MixEase.COS)),
-                MixLane.HP to listOf(k(0.0, OPEN_LOW), k(0.5, OPEN_LOW), k(1.0, 1800.0, MixEase.IN)),
+                MixLane.HP to listOf(k(0.0, OPEN_LOW), k(0.45, OPEN_LOW), k(1.0, 1800.0, MixEase.IN)),
+                MixLane.LP to listOf(k(0.0, OPEN_HIGH), k(0.55, OPEN_HIGH), k(1.0, 6500.0, MixEase.IN)),
                 MixLane.LOW to bassSwapOut(0.5, 0.125),
             ),
             into = mapOf(
                 MixLane.GAIN to listOf(k(0.0, 0.0), k(0.5, 0.85, MixEase.SIN), k(1.0, 1.0)),
                 MixLane.LP to listOf(k(0.0, 400.0), k(0.6, OPEN_HIGH, MixEase.OUT)),
+                MixLane.HP to listOf(k(0.0, 180.0), k(0.45, 160.0), k(0.55, OPEN_LOW, MixEase.OUT)),
                 MixLane.LOW to bassSwapIn(0.5, 0.125),
             ),
         ),

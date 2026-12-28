@@ -248,6 +248,7 @@ fun SettingsScreen(
     val automixModels by AutomixModels.state.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
     val automixSameAlbum by AppSettings.automixSameAlbum.collectAsStateWithLifecycle()
+    val automixAutoReorderQueue by AppSettings.automixAutoReorderQueue.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
     val smartTrackBuffering by AppSettings.smartTrackBuffering.collectAsStateWithLifecycle()
     val sleepTimerFadeOut by AppSettings.sleepTimerFadeOut.collectAsStateWithLifecycle()
@@ -683,7 +684,7 @@ fun SettingsScreen(
                     title = exportDownloadsTitle,
                     checked = exportDownloads,
                     onCheckedChange = AppSettings::setExportDownloads,
-                    subtitle = "Music/BitChord".takeIf { exportDownloads },
+                    subtitle = "Music/BitGuapito".takeIf { exportDownloads },
                 )
             }
             val syncPlaylistsTitle = stringResource(R.string.sync_downloaded_playlists)
@@ -862,9 +863,11 @@ fun SettingsScreen(
             val artTransitionTitle = stringResource(R.string.automix_art_transition)
             val miniArtTransitionTitle = stringResource(R.string.automix_mini_art_transition)
             val automixSameAlbumTitle = stringResource(R.string.automix_same_album)
+            val automixAutoReorderTitle = stringResource(R.string.automix_auto_reorder_queue)
             row(
                 automixTitle, "crossfade", "smart fade", "mix", "beta",
                 automixSameAlbumTitle.takeIf { smartFade }, "album".takeIf { smartFade }, "gapless".takeIf { smartFade },
+                automixAutoReorderTitle.takeIf { smartFade }, "harmonic".takeIf { smartFade },
                 artTransitionTitle.takeIf { smartFade }, miniArtTransitionTitle.takeIf { smartFade },
             ) {
                 BypassedByBitPerfect(bitPerfectReady) {
@@ -885,6 +888,14 @@ fun SettingsScreen(
                     )
                     if (smartFade) {
                         val artwork by AppSettings.autoMixArtwork.collectAsStateWithLifecycle()
+                        SettingsSubRow(
+                            title = automixAutoReorderTitle,
+                            subtitle = stringResource(R.string.automix_auto_reorder_queue_subtitle),
+                            checked = automixAutoReorderQueue,
+                            onCheckedChange = AppSettings::setAutomixAutoReorderQueue,
+                            enabled = !bitPerfectReady,
+                            subtitleEndPadding = 12.dp,
+                        )
                         SettingsSubRow(
                             title = automixSameAlbumTitle,
                             subtitle = stringResource(R.string.automix_same_album_subtitle),

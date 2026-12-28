@@ -57,9 +57,13 @@ object DownloadStore {
     private const val TAG = "BitChord"
 
     /** The subfolder of Music that everything lands in. */
-    const val FOLDER = "BitChord"
+    const val FOLDER = "BitGuapito"
+
+    /** Previous folder name kept for duplicate detection and best-effort migration. */
+    const val LEGACY_FOLDER = "BitChord"
 
     private val relativePath = "${Environment.DIRECTORY_MUSIC}/$FOLDER"
+    private val legacyRelativePath = "${Environment.DIRECTORY_MUSIC}/$LEGACY_FOLDER"
 
     /**
      * Whether saving needs `WRITE_EXTERNAL_STORAGE` asked for at runtime.
@@ -267,19 +271,21 @@ internal fun nextAvailableName(name: String, taken: (String) -> Boolean): String
         if (!AppSettings.exportDownloads.value) {
             privateFile(context, name).takeIf { it.exists() }?.let(Uri::fromFile)
         } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            mediaStoreEntry(context, name)
+            mediaStoreEntry(context, name, FOLDER) ?: mediaStoreEntry(context, name, LEGACY_FOLDER)
         } else {
-            legacyFile(name).takeIf { it.exists() }?.let(Uri::fromFile)
+            (legacyFile(name, FOLDER).takeIf { it.exists() }
+                ?: legacyFile(name, LEGACY_FOLDER).takeIf { it.exists() })
+                ?.let(Uri::fromFile)
         }
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    private fun mediaStoreEntry(context: Context, name: String): Uri? = runCatching {
+    private fun mediaStoreEntry(context: Context, name: String, folder: String = FOLDER): Uri? = runCatching {
         context.contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
             arrayOf(MediaStore.MediaColumns._ID),
             "${MediaStore.MediaColumns.DISPLAY_NAME} = ? AND " +
                 "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
-            arrayOf(name, "%$FOLDER%"),
+            arrayOf(name, "%$folder%"),
             null,
         )?.use { cursor ->
             if (!cursor.moveToFirst()) return@use null
@@ -441,10 +447,97 @@ internal fun nextAvailableName(name: String, taken: (String) -> Boolean): String
     }
 
     @Suppress("DEPRECATION")
-    private fun legacyFile(name: String) = File(
-        File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), FOLDER),
+    private fun legacyFile(name: String, folder: String = FOLDER) = File(
+        File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC), folder),
         name,
     )
+
+    /**
+     * Best-effort migration of previously downloaded tracks from `Music/BitChord`
+     * to `Music/BitGuapito`. On API 29+, updates MediaStore RELATIVE_PATH in place
+     * so existing `content://` URIs keep working; rows owned by a different install
+     * or signature are skipped without failing.
+     */
+    fun migrateLegacyFolder(context: Context) {
+        if (!AppSettings.exportDownloads.value) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            migrateLegacyMediaStore(context)
+        } else {
+            migrateLegacyFiles(context)
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun migrateLegacyMediaStore(context: Context) {
+        var moved = 0
+        var skipped = 0
+        runCatching {
+            val resolver = context.contentResolver
+            val projection = arrayOf(
+                MediaStore.MediaColumns._ID,
+                MediaStore.MediaColumns.RELATIVE_PATH,
+            )
+            resolver.query(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                projection,
+                "${MediaStore.MediaColumns.RELATIVE_PATH} LIKE ?",
+                arrayOf("%$legacyRelativePath%"),
+                null,
+            )?.use { cursor ->
+                val idCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns._ID)
+                val pathCol = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.RELATIVE_PATH)
+                while (cursor.moveToNext()) {
+                    val id = cursor.getLong(idCol)
+                    val oldPath = cursor.getString(pathCol) ?: continue
+                    val newPath = oldPath.replace(legacyRelativePath, relativePath)
+                    if (newPath == oldPath) continue
+                    val itemUri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI.buildUpon()
+                        .appendPath(id.toString())
+                        .build()
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, newPath)
+                    }
+                    runCatching {
+                        if (resolver.update(itemUri, values, null, null) > 0) moved++ else skipped++
+                    }.onFailure {
+                        skipped++
+                    }
+                }
+            }
+        }.onFailure {
+            Log.w(TAG, "legacy folder migration query failed: ${it.message}")
+        }
+        if (moved > 0 || skipped > 0) {
+            Log.d(TAG, "migrated $moved file(s) from $legacyRelativePath to $relativePath ($skipped skipped)")
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun migrateLegacyFiles(context: Context) {
+        runCatching {
+            val musicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+            val oldDir = File(musicDir, LEGACY_FOLDER)
+            if (!oldDir.isDirectory) return
+            val newDir = File(musicDir, FOLDER)
+            if (!newDir.exists() && !newDir.mkdirs()) return
+            val files = oldDir.listFiles() ?: return
+            val movedPaths = mutableListOf<String>()
+            for (file in files) {
+                if (!file.isFile) continue
+                val target = File(newDir, file.name)
+                if (!target.exists() && file.renameTo(target)) {
+                    movedPaths.add(target.absolutePath)
+                }
+            }
+            if (oldDir.listFiles().isNullOrEmpty()) oldDir.delete()
+            if (movedPaths.isNotEmpty()) {
+                MediaScannerConnection.scanFile(context, movedPaths.toTypedArray(), null, null)
+                Log.d(TAG, "migrated ${movedPaths.size} legacy file(s) to $relativePath")
+            }
+        }.onFailure {
+            Log.w(TAG, "legacy file migration failed: ${it.message}")
+        }
+    }
 
     /**
      * The volume a download is about to be written to.

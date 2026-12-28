@@ -294,7 +294,8 @@ internal class LyricClock(startMs: Long) {
         while (oldest < newest && historyAt[newest] - historyAt[oldest] > RATE_WINDOW_MS) oldest++
         val span = historyAt[newest] - historyAt[oldest]
         if (span >= MIN_RATE_SPAN_MS) {
-            rate = ((historyMs[newest] - historyMs[oldest]) / span).coerceIn(MIN_RATE, MAX_RATE)
+            val measured = ((historyMs[newest] - historyMs[oldest]) / span).coerceIn(MIN_RATE, MAX_RATE)
+            rate += (measured - rate) * RATE_SMOOTHING
             rateSettled = true
             return
         }
@@ -404,11 +405,12 @@ private const val HISTORY = 16
 
 /** Before then, a rough step from each pair at least this far apart. */
 private const val MIN_PAIR_SPAN_MS = 300.0
-private const val PAIR_LEARNING = 0.5
+private const val PAIR_LEARNING = 0.25
+private const val RATE_SMOOTHING = 0.45
 
 /** Playback rates the clock is allowed to conclude; a measurement outside these is noise. */
-private const val MIN_RATE = 0.25
-private const val MAX_RATE = 4.0
+private const val MIN_RATE = 0.5
+private const val MAX_RATE = 2.0
 
 /**
  * The gap closes with a time constant of [CORRECTION_MS] — 60 ms behind runs

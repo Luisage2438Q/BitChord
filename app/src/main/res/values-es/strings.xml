@@ -212,12 +212,12 @@
     <string name="automix_same_album">Mezclar pistas del álbum</string>
     <string name="automix_same_album_subtitle">Mezclar también canciones seguidas del mismo álbum en lugar de reproducirlas sin pausas</string>
     <string name="automix_performance_warning">El rendimiento alto analiza más rápido, pero puede consumir más batería y calentar el teléfono.</string>
-    <string name="automix_mode_efficient">Eficiente</string>
-    <string name="automix_mode_efficient_subtitle">1 hilo · menor calor y consumo · el análisis puede tardar más</string>
-    <string name="automix_mode_balanced">Equilibrado</string>
-    <string name="automix_mode_balanced_subtitle">2 hilos · equilibrio recomendado entre velocidad, calor y batería</string>
-    <string name="automix_mode_performance">Rendimiento</string>
-    <string name="automix_mode_performance_subtitle">4 hilos · análisis más rápido · mayor calor y consumo</string>
+    <string name="automix_mode_efficient">Inframundo (Lite)</string>
+    <string name="automix_mode_efficient_subtitle">1 hilo · solo orden por API y crossfade limpio · ideal para gama baja</string>
+    <string name="automix_mode_balanced">Balanceado</string>
+    <string name="automix_mode_balanced_subtitle">2 hilos · crossfade + bass-swap ligero · buen equilibrio</string>
+    <string name="automix_mode_performance">Full DSP</string>
+    <string name="automix_mode_performance_subtitle">4 hilos · motor completo Float32 y Golden Tuning a tope</string>
     <string name="skip_silence">Omitir silencios</string>
     <string name="skip_silence_subtitle">Recorta pausas de más de un segundo</string>
     <string name="skip_silence_float_subtitle">No disponible con salida float de 32 bits</string>
@@ -1768,6 +1768,8 @@
     <string name="first_install_overview_title">¡Bienvenido a BitGuapito!</string>
     <string name="first_install_overview_body">**Enfoque principal en el idioma español** 🇲🇽\n\nTodo lo exclusivo que trae **BitGuapito** frente al BitChord original:\n- **Desarrollo enfocado en español:** corrección de etiquetas de artista/canción en mosaicos y textos adaptados naturalmente.\n- **BitNick-Her • Golden Tuning:** firma de audio propia activada por defecto con preamp automático y limitador suave a -0.3 dBFS.\n- **Automix inteligente ultrarrápido:** ordenamiento armónico (BPM + tonalidad Camelot) con consulta en lote para hasta 100 canciones.\n- **Letras con brillo más sensible:** resaltado palabra por palabra afinado para lucir más vivo al ritmo de la voz.\n- **Interfaz más fluida:** listas optimizadas y bienvenida estable con el teclado.</string>
     <string name="post_update_whats_new_title">Novedades en BitGuapito %1$s</string>
-    <string name="post_update_whats_new_body">**Novedades de BitGuapito v1.14:**\n\n- **Nueva identidad BitGuapito:** *El Gilberto es un Guapito y el Diego es Chico Fiel*.\n- **BitNick-Her • Golden Tuning:** sonido con más cuerpo y claridad (curva personalizada por *\"mi tata we\"*).\n- **Automix acelerado:** lectura en bloque de BPM, Camelot y energía con etiquetas en la cola.\n- **Enfoque en español y fluidez:** corrección de etiquetas de artista, brillo mejorado en letras y desplazamiento más suave.</string>
+    <string name="post_update_whats_new_body">**Novedades de BitGuapito v1.15:**\n\n- **Letras sincronizadas más fluidas:** corrección de tirones con audífonos Bluetooth y curva *ease-out* en palabras largas de `lrc.red`.\n- **Automix 2.0 (hasta 16 barras reales):** filtro dual **Paso Alto + Paso Bajo** en ambas pistas, **Drop Guard** para no mezclar encima de un drop y mayor tolerancia de BPM.\n- **Auto-orden de cola y perfiles por RAM:** ordenamiento armónico automático (respetando álbumes) y perfiles **Inframundo (Lite)**, **Balanceado** y **Full DSP**.\n- **Carpeta Music/BitGuapito:** migración automática de descargas desde `Music/BitChord` sin duplicar canciones.</string>
     <string name="whats_new_continue_button">¡A darle!</string>
+    <string name="automix_auto_reorder_queue">Ordenar cola automáticamente</string>
+    <string name="automix_auto_reorder_queue_subtitle">Al reproducir una lista, acomoda las siguientes canciones por BPM y tonalidad (respeta álbumes)</string>
 </resources>

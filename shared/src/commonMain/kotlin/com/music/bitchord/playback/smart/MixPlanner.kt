@@ -19,6 +19,7 @@
 
 package com.music.bitchord.playback.smart
 
+import com.music.bitchord.data.settings.AutomixPerformanceMode
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -62,6 +63,8 @@ data class MixPlanInput(
     val maxBars: Int = 16,
     /** Set to make this join gapless whatever the analysis says (the same album, a late seek). */
     val seamReason: String? = null,
+    /** Active device performance profile governing DSP transition complexity. */
+    val performanceMode: AutomixPerformanceMode = AutomixPerformanceMode.PERFORMANCE,
 )
 
 data class MixPlan(
@@ -97,7 +100,7 @@ object MixPlanner {
     const val MIN_GRID_CONFIDENCE = 0.2
 
     /** No blend runs longer than this, nor a quarter of the outgoing song. */
-    private const val FADE_CAP_SEC = 20.0
+    private const val FADE_CAP_SEC = 34.0
     private const val FADE_CAP_SHARE = 0.25
 
     /** Quieter than this under a song's loudest moment is silence, as on the desktop. */
@@ -129,13 +132,13 @@ object MixPlanner {
     private const val VOCAL_ACTIVE = 0.25
 
     /** Beat This!'s confidence (0.35-0.95, beat-matchable from 0.55) under which a song is too loose for a groove mix. */
-    private const val SOFT_BEAT_CONFIDENCE = 0.5
+    private const val SOFT_BEAT_CONFIDENCE = 0.42
 
     /** An incoming song at this share of its peak energy where it comes in starts strong. */
     private const val STRONG_ENTRY = 0.8
 
     /** How far a scored exit may move from its natural point, in phrases. */
-    private const val SEARCH_PHRASES = 2
+    private const val SEARCH_PHRASES = 3
 
     /** Distances are scored over this many seconds. */
     private const val SCORE_SPAN_SEC = 15.0
@@ -143,8 +146,8 @@ object MixPlanner {
     /** The incoming song never starts this close to its own mix-out. */
     private const val IN_TAIL_GUARD_SEC = 15.0
 
-    /** The tempo gap a beatmatch may close: the next song slowed at most 10%, sped up at most 25%. */
-    private const val MAX_SLOW_DOWN = 0.1
+    /** The tempo gap a beatmatch may close: the next song slowed at most 14%, sped up at most 25%. */
+    private const val MAX_SLOW_DOWN = 0.14
     private const val MAX_SPEED_UP = 0.25
 
     /** How far the incoming song may be stretched; [rate] is outgoing BPM over incoming BPM. */
@@ -208,6 +211,29 @@ object MixPlanner {
         val k = floor(t / window).toInt().coerceIn(0, last)
         val here = windowAt(k) ?: curve.minByOrNull { abs(it.time - t) }!!.energy
         return (here / peak).coerceIn(0.0, 1.0)
+    }
+
+    /**
+     * Estimates how disruptive it would be to mix out across `[from, to]` on [a]:
+     * penalizes sharp energy rises (build-up → drop) inside the blend window and
+     * slightly penalizes sustained high-energy climaxes when a calmer outro exists.
+     * Returns 0.0 (clean exit) .. 1.0 (avoid).
+     */
+    private fun dropRisk(a: TrackAnalysis, grid: MixGrid?, from: Double, to: Double): Double {
+        if (a.energyCurve.isEmpty() || !(to > from)) return 0.0
+        val span = to - from
+        val e0 = energyAt(a, grid, from)
+        val e1 = energyAt(a, grid, from + span * 0.25)
+        val e2 = energyAt(a, grid, from + span * 0.5)
+        val e3 = energyAt(a, grid, from + span * 0.75)
+        val e4 = energyAt(a, grid, to)
+        val earlyMin = min(e0, e1)
+        val latePeak = max(e2, max(e3, e4))
+        val rise = latePeak - earlyMin
+        val risePenalty = if (rise >= 0.22) ((rise - 0.22) / 0.35).coerceIn(0.0, 1.0) else 0.0
+        val avg = (e0 + e1 + e2 + e3 + e4) / 5.0
+        val peakPenalty = if (avg >= 0.85) 0.25 else 0.0
+        return (risePenalty + peakPenalty).coerceIn(0.0, 1.0)
     }
 
     /**
@@ -377,6 +403,34 @@ object MixPlanner {
         var decision = input.seamReason?.let {
             MixDecision(MixStyles[MixStyleId.SEAM], MixStyleId.SEAM, "seam", it)
         } ?: MixStrategy.select(facts)
+
+        // Enforce device performance profile (Lite = clean volume crossfade, Balanced = bass-swap without heavy filters/echo).
+        if (input.seamReason == null && decision.style.id != MixStyleId.SEAM) {
+            when (input.performanceMode) {
+                AutomixPerformanceMode.EFFICIENT -> {
+                    if (decision.style.id != MixStyleId.CROSSFADE) {
+                        decision = decision.copy(
+                            style = MixStyles[MixStyleId.CROSSFADE],
+                            substitute = "lite-profile ${decision.style.id.id} → crossfade",
+                        )
+                    }
+                }
+                AutomixPerformanceMode.BALANCED -> {
+                    if (decision.style.usesFilters || decision.style.echoes) {
+                        val replacement = when {
+                            facts.beatLocked && facts.barsAvailable >= MixStyles[MixStyleId.BASS_SWAP].minBars -> MixStyleId.BASS_SWAP
+                            facts.beatLocked && facts.barsAvailable >= MixStyles[MixStyleId.QUICK_SWAP].minBars -> MixStyleId.QUICK_SWAP
+                            else -> MixStyleId.CROSSFADE
+                        }
+                        decision = decision.copy(
+                            style = MixStyles[replacement],
+                            substitute = "balanced-profile ${decision.style.id.id} → ${replacement.id}",
+                        )
+                    }
+                }
+                AutomixPerformanceMode.PERFORMANCE -> Unit
+            }
+        }
         val outBpm = outGrid?.bpm ?: 0.0
         val inBpm = inGrid?.bpm ?: 0.0
 
@@ -403,7 +457,7 @@ object MixPlanner {
             // exits: the natural one first, then whole phrases around it that still fit
             val anchor = naturalExit(out, outGrid, audibleEnd, blendIn, lastPart)
             val latest = audibleEnd - END_GUARD_SEC - blendIn
-            var exits = listOf(0, -1, 1, -2, 2)
+            var exits = listOf(0, -1, 1, -2, 2, -3, 3)
                 .filter { abs(it) <= SEARCH_PHRASES }
                 .map { anchor + it * outGrid.phraseSec }
                 .filter { it >= 0 && it >= earliest - 1e-6 && it <= latest + 1e-6 }
@@ -437,13 +491,15 @@ object MixPlanner {
                 var bestScore = Double.NEGATIVE_INFINITY
                 for (x in exits) {
                     val vOut = sungShare(out.vocalWindows, x, x + blendIn) ?: 0.0
+                    val dropPenalty = dropRisk(out, outGrid, x, x + blendIn)
                     for (y in entries) {
                         val vIn = if (haveAnalysis) sungShare(into.vocalWindows, y, y + inSpan) ?: 0.0 else 0.0
                         val score =
                             0.6 * (1 - abs(energyAt(out, outGrid, x) - energyAt(into, inGrid, y))) -
                                 0.25 * min(1.0, abs(x - anchor) / SCORE_SPAN_SEC) -
                                 0.15 * min(1.0, abs(y - inAnchor) / SCORE_SPAN_SEC) -
-                                0.4 * vOut * vIn
+                                0.4 * vOut * vIn -
+                                0.55 * dropPenalty
                         if (score > bestScore + 1e-9) {
                             bestX = x
                             bestY = y

@@ -602,11 +602,12 @@ fun rememberPlayerState(controller: MediaController?): PlayerState {
         while (controller != null && state.isPlaying && foreground) {
             // The service's own reading when it runs here: in a car the session shows controllers
             // a steadied position, and this estimate drifted from the song with it.
-            val live = StableSessionPlayer.running?.currentPosition ?: controller.currentPosition
+            val inProcess = StableSessionPlayer.running
+            val live = inProcess?.currentPosition ?: controller.currentPosition
             position.report(live.coerceAtLeast(0L), isPlaying = controller.isPlaying)
             val duration = controller.duration.coerceAtLeast(0L)
             if (duration != state.durationMs) state = state.copy(durationMs = duration)
-            delay(500)
+            delay(if (inProcess != null) 200 else 500)
         }
     }
     return state

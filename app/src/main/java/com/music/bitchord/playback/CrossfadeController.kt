@@ -1120,6 +1120,7 @@ class CrossfadeController(
             inDurationSec = nextDuration / 1000.0,
             earliestOutSec = currentSec + PLAN_LEAD_SEC,
             maxBars = AUTOMIX_MAX_BARS,
+            performanceMode = AppSettings.automixPerformanceMode.value,
         )
         val natural = MixPlanner.plan(input)
         val seam = seamReason(currentItem, nextItem, duration / 1000.0, natural.mixOutSec)

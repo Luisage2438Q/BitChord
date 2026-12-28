@@ -30,7 +30,18 @@ data class LyricWord(
         if (positionMs >= endMs) return text.length.toFloat()
         if (syllables.isEmpty()) {
             val span = (endMs - startMs).coerceAtLeast(1L)
-            return (positionMs - startMs).toFloat() / span * text.length
+            val through = wordSweepProgress((positionMs - startMs).toFloat() / span, span)
+            return through * text.length
+        }
+        if (syllables.size == 1) {
+            val only = syllables[0]
+            if (positionMs < only.startMs) return only.startChar.toFloat()
+            if (positionMs < only.endMs) {
+                val span = (only.endMs - only.startMs).coerceAtLeast(1L)
+                val through = wordSweepProgress((positionMs - only.startMs).toFloat() / span, span)
+                return only.startChar + through * (only.endChar - only.startChar)
+            }
+            return text.length.toFloat()
         }
         for (syllable in syllables) {
             if (positionMs < syllable.startMs) return syllable.startChar.toFloat()
@@ -41,6 +52,15 @@ data class LyricWord(
             }
         }
         return text.length.toFloat()
+    }
+
+    private fun wordSweepProgress(linear: Float, spanMs: Long): Float {
+        val t = linear.coerceIn(0f, 1f)
+        if (spanMs < LONG_WORD_SWEEP_MS) return t
+        // Ease-out for sustained whole-word spans (e.g., lrc.red TTML without sub-syllables):
+        // tracks the initial articulation faster and lingers naturally on the trailing vowel.
+        val inv = 1f - t
+        return 1f - (inv * kotlin.math.sqrt(inv))
     }
 
     /**
@@ -651,3 +671,6 @@ private const val GROW_BLOOM_LONG = 1.15f
 /** A word held this long lifts as far as it is going to. */
 private const val GROW_LIFT_PACE_MS = 1_600f
 private const val GROW_LIFT_FLOOR = 0.35f
+
+/** Single-span words at least this long use an ease-out sweep so sustained notes don't lag behind speech. */
+private const val LONG_WORD_SWEEP_MS = 750L

@@ -339,6 +339,16 @@ object AppSettings {
     /** The CPU budget used by Beat This! and vocal analysis for Automix. */
     val automixPerformanceMode = MutableStateFlow(AutomixPerformanceMode.BALANCED)
 
+    /** Cached physical RAM in MB, read once in [init] to pick the default profile. */
+    @Volatile
+    private var deviceTotalRamMb: Long = 0L
+
+    /**
+     * Automatically reorder upcoming tracks harmonically (BPM + Camelot) when a
+     * new queue starts and Automix is enabled. Off preserves exact album/playlist order.
+     */
+    val automixAutoReorderQueue = MutableStateFlow(true)
+
     /**
      * Automix blends two songs in a row from the same album too. Off by
      * default: an album runs gapless, the way it was mastered.
@@ -1159,6 +1169,12 @@ object AppSettings {
     fun init(context: Context, authStore: AuthStore) {
         prefs = context.getSharedPreferences("bitchord_settings", Context.MODE_PRIVATE)
         this.authStore = authStore
+        deviceTotalRamMb = runCatching {
+            val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+            val info = android.app.ActivityManager.MemoryInfo()
+            am?.getMemoryInfo(info)
+            info.totalMem / (1024L * 1024L)
+        }.getOrDefault(0L)
         moveSecretsOutOfSettings()
         com.music.bitchord.data.spotify.LocalPlaylistStore.init(context)
         com.music.bitchord.data.OfflinePlaylists.init(
@@ -1278,11 +1294,13 @@ object AppSettings {
         )
         sleepTimerFadeOut.value = prefs.getBoolean(KEY_SLEEP_TIMER_FADE_OUT, true)
         automixSameAlbum.value = prefs.getBoolean(KEY_AUTOMIX_SAME_ALBUM, false)
+        automixAutoReorderQueue.value = prefs.getBoolean(KEY_AUTOMIX_AUTO_REORDER_QUEUE, true)
+        val recommendedMode = AutomixPerformanceMode.recommendedForRamMb(deviceTotalRamMb)
         automixPerformanceMode.value = runCatching {
             AutomixPerformanceMode.valueOf(
-                prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: AutomixPerformanceMode.BALANCED.name,
+                prefs.getString(KEY_AUTOMIX_PERFORMANCE_MODE, null) ?: recommendedMode.name,
             )
-        }.getOrDefault(AutomixPerformanceMode.BALANCED)
+        }.getOrDefault(recommendedMode)
         skipSilence.value = prefs.getBoolean(KEY_SKIP_SILENCE, false)
         smartTrackBuffering.value = SmartBufferingPreference.read(prefs)
         outputPcmMode.value = runCatching {
@@ -1703,6 +1721,11 @@ object AppSettings {
     fun setAutomixSameAlbum(value: Boolean) {
         automixSameAlbum.value = value
         prefs.edit().putBoolean(KEY_AUTOMIX_SAME_ALBUM, value).apply()
+    }
+
+    fun setAutomixAutoReorderQueue(value: Boolean) {
+        automixAutoReorderQueue.value = value
+        prefs.edit().putBoolean(KEY_AUTOMIX_AUTO_REORDER_QUEUE, value).apply()
     }
 
     fun setAutomixPerformanceMode(value: AutomixPerformanceMode) {
@@ -2914,6 +2937,7 @@ object AppSettings {
     private const val KEY_AUTOMIX_MINI_ART_TRANSITION = "automix_mini_art_transition"
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
     private const val KEY_AUTOMIX_SAME_ALBUM = "automix_same_album"
+    private const val KEY_AUTOMIX_AUTO_REORDER_QUEUE = "automix_auto_reorder_queue"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"

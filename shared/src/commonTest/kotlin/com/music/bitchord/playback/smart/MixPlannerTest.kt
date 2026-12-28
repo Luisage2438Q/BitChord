@@ -1,9 +1,11 @@
 package com.music.bitchord.playback.smart
 
+import com.music.bitchord.data.settings.AutomixPerformanceMode
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** The desktop player's planner.test.ts, on the phone's analysis: the two must mix a pair the same way. */
@@ -45,11 +47,13 @@ class MixPlannerTest {
         into: TrackAnalysis,
         earliest: Double = 0.0,
         seamReason: String? = null,
+        performanceMode: AutomixPerformanceMode = AutomixPerformanceMode.PERFORMANCE,
     ) = MixPlanner.plan(
         MixPlanInput(
             out = out, into = into, outId = "a", inId = "b",
             outDurationSec = out.duration, inDurationSec = into.duration,
             earliestOutSec = earliest, maxBars = 16, seamReason = seamReason,
+            performanceMode = performanceMode,
         ),
     )
 
@@ -120,9 +124,9 @@ class MixPlannerTest {
         val p = plan(analysis(), analysis(bpm = 118.0))
         assertTrue(p.style.beatMatched)
         close(120.0 / 118.0, p.rate)
-        assertTrue(p.durationSec <= 20)
-        // 8 bars at 120 BPM: 16 s
-        assertEquals(8, p.bars)
+        assertTrue(p.durationSec <= 34.0)
+        // With the 34s cap, a 120 BPM groove pair can reach a full 16-bar (32 s) blend
+        assertEquals(16, p.bars)
         // on a phrase of the outgoing grid (8 bars = 16 s from the downbeat at 0.5)
         val phrases = (p.mixOutSec - 0.5) / 16
         close(0.0, phrases - Math.round(phrases))
@@ -275,5 +279,24 @@ class MixPlannerTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun liteProfileForcesCleanCrossfadeAndBalancedAvoidsFilters() {
+        val lite = plan(analysis(), analysis(bpm = 118.0), performanceMode = AutomixPerformanceMode.EFFICIENT)
+        assertEquals(MixStyleId.CROSSFADE, lite.style.id)
+        assertFalse(lite.style.usesFilters)
+
+        val balanced = plan(analysis(), analysis(bpm = 118.0), performanceMode = AutomixPerformanceMode.BALANCED)
+        assertFalse(balanced.style.usesFilters)
+        assertFalse(balanced.style.echoes)
+    }
+
+    @Test
+    fun filterSweepUsesDualHpLpOnBothTracks() {
+        val sweep = MixStyles[MixStyleId.FILTER_SWEEP]
+        assertTrue(MixLane.HP in sweep.out && MixLane.LP in sweep.out)
+        assertTrue(MixLane.HP in sweep.into && MixLane.LP in sweep.into)
+        assertEquals(16, sweep.bars)
     }
 }
