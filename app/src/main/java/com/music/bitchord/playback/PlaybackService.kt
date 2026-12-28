@@ -3882,7 +3882,7 @@ class PlaybackService : MediaLibraryService() {
         for (item in items) {
             if (trackAnalyzer.analysisFor(item.mediaId).isUsable) continue
             val uri = item.localConfiguration?.uri ?: continue
-            val durationSec = parseDurationSeconds(item.mediaMetadata.extras?.getString(EXTRA_DURATION))
+            val durationSec = parseDurationSeconds(item.toSong().durationText)
             trackAnalyzer.request(item.mediaId, uri, durationSec)
         }
     }
