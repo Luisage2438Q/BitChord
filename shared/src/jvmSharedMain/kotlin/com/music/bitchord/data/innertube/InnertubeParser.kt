@@ -1822,11 +1822,13 @@ object InnertubeParser {
      * subtitle, so a "Song" or "Single" heading drops out the same way.
      */
     fun artistFromSubtitle(subtitle: String): String {
-        val parts = subtitle.split(" • ").map(String::trim).filter { it.isNotBlank() }
+        val parts = subtitle.split(SUBTITLE_SEPARATOR).map(String::trim).filter { it.isNotBlank() }
         return parts.firstOrNull {
             it.lowercase() !in TYPE_WORDS && !it.matches(TALLY) && !it.matches(DURATION)
         } ?: subtitle
     }
+
+    private val SUBTITLE_SEPARATOR = Regex("""\s*[•·]\s*""")
 
     /**
      * Playlist-id prefixes nothing can be added to: `LM` is Liked Music (a
@@ -1858,11 +1860,11 @@ object InnertubeParser {
      */
     private val TALLY = Regex(
         """[\d.,]+\s*[KMB]?\s+(plays|views|likes|songs|tracks|subscribers|""" +
-            """hours?|minutes?|seconds?)\b.*""",
+            """hours?|minutes?|seconds?|reproducciones|vistas|canciones|suscriptores)\b.*""",
         RegexOption.IGNORE_CASE,
     )
     /** Header words that mark a page as a release, whose rows share its credit. */
-    private val RELEASE_WORDS = setOf("album", "single", "ep")
+    private val RELEASE_WORDS = setOf("album", "álbum", "single", "sencillo", "ep")
     private val HEADER_RENDERERS = listOf(
         "musicResponsiveHeaderRenderer",
         "musicDetailHeaderRenderer",
@@ -1872,6 +1874,10 @@ object InnertubeParser {
     private val TYPE_WORDS = setOf(
         "song", "video", "album", "single", "ep", "artist",
         "playlist", "podcast", "episode",
+        // Spanish / Portuguese / localized YouTube Music labels
+        "canción", "cancion", "vídeo", "álbum", "sencillo", "artista",
+        "lista", "lista de reproducción", "pódcast", "episodio",
+        "música", "musica", "faixa", "chanson", "titel", "brano",
     )
     /**
      * Flags a browse card as video content: "50 videos" in a subtitle
