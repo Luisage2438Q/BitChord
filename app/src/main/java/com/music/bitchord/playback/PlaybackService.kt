@@ -2519,6 +2519,11 @@ class PlaybackService : MediaLibraryService() {
         cast = speakers,
         onShuffleRequest = ::toggleShuffleFromSession,
         onLockedRefusal = ::reportPartyLocked,
+        onQueueReplaced = { items, startIndex ->
+            harmonicPreanalyzeJob?.cancel()
+            harmonicPreanalyzeJob = null
+            scheduleQueueMetadataWarmup(items, startIndex = startIndex)
+        },
     ) { lastPublishedSubtitle }
 
     /**
@@ -10335,6 +10340,7 @@ class PlaybackService : MediaLibraryService() {
         private val onShuffleRequest: () -> Unit,
         /** A locked listener's action was refused here; tell them why. */
         private val onLockedRefusal: () -> Unit,
+        private val onQueueReplaced: (List<MediaItem>, Int) -> Unit = { _, _ -> },
         private val getSubtitle: () -> String?,
     ) : ForwardingPlayer(player), CastSink {
 
@@ -10777,11 +10783,9 @@ class PlaybackService : MediaLibraryService() {
 
         override fun setMediaItems(mediaItems: List<MediaItem>, resetPosition: Boolean) {
             if (refused()) return
-            harmonicPreanalyzeJob?.cancel()
-            harmonicPreanalyzeJob = null
             onAutoMixInterruptingIntent()
             super.setMediaItems(mediaItems, resetPosition)
-            scheduleQueueMetadataWarmup(mediaItems, startIndex = 0)
+            onQueueReplaced(mediaItems, 0)
         }
 
         override fun setMediaItems(
@@ -10790,11 +10794,9 @@ class PlaybackService : MediaLibraryService() {
             startPositionMs: Long,
         ) {
             if (refused()) return
-            harmonicPreanalyzeJob?.cancel()
-            harmonicPreanalyzeJob = null
             onAutoMixInterruptingIntent()
             super.setMediaItems(mediaItems, startIndex, startPositionMs)
-            scheduleQueueMetadataWarmup(mediaItems, startIndex = startIndex)
+            onQueueReplaced(mediaItems, startIndex)
         }
 
         // Every other way the running order can change from outside: Play next,
