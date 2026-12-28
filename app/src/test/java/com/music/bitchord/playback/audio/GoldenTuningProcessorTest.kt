@@ -17,7 +17,8 @@ class GoldenTuningProcessorTest {
 
         for (sr in sampleRates) {
             processor.configure(sr, 2)
-            val block = AudioBlock(sampleRate = sr, channelCount = 2, frameCount = 2048)
+            val block = AudioBlock(channelCount = 2, capacityFrames = 2048)
+            block.setFrameCount(2048)
             // Feed a multi-tone signal including sub-bass (30 Hz, 45 Hz), mid (280 Hz), and treble (8 kHz).
             for (i in 0 until block.frameCount) {
                 val t = i.toDouble() / sr
@@ -50,7 +51,8 @@ class GoldenTuningProcessorTest {
         processor.setConfig(enabled = true, autoPreamp = false, manualPreampDb = 4.0f)
         processor.configure(48_000, 2)
 
-        val block = AudioBlock(sampleRate = 48_000, channelCount = 2, frameCount = 4096)
+        val block = AudioBlock(channelCount = 2, capacityFrames = 4096)
+        block.setFrameCount(4096)
         // Drive a loud 100 Hz sine wave with L twice as loud as R to verify stereo-linked gain reduction.
         for (i in 0 until block.frameCount) {
             val t = i.toDouble() / 48_000.0
@@ -82,7 +84,8 @@ class GoldenTuningProcessorTest {
         processor.setConfig(enabled = false, autoPreamp = true, manualPreampDb = 0.0f)
         processor.configure(48_000, 2)
 
-        val block = AudioBlock(sampleRate = 48_000, channelCount = 2, frameCount = 4)
+        val block = AudioBlock(channelCount = 2, capacityFrames = 4)
+        block.setFrameCount(4)
         val original = floatArrayOf(0.1234f, -0.5678f, 0.9999f, -0.9999f, 0.0f, 0.25f, -0.25f, 0.5f)
         original.copyInto(block.samples)
 

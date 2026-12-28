@@ -123,10 +123,6 @@ class GoldenTuningProcessor : FloatAudioProcessor {
         val channels = block.channelCount
         if (channels <= 0) return
 
-        if (block.sampleRate > 0 && block.sampleRate != this.sampleRate) {
-            this.sampleRate = block.sampleRate
-            recomputeCoefficients(block.sampleRate)
-        }
         if (channels != this.channelCount || z1.size != BAND_COUNT * channels) {
             this.channelCount = channels
             z1 = DoubleArray(BAND_COUNT * channels)
