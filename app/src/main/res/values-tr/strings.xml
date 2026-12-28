@@ -1734,4 +1734,5 @@
     <string name="queue_sorted_for_automix">Automix için %2$d parçadan %1$d tanesi sıralandı</string>
     <string name="queue_sort_harmonic_none">Sırada henüz analiz edilmiş parça yok</string>
     <string name="queue_sort_harmonic_already">Sıra zaten Automix için optimize edilmiş</string>
+    <string name="queue_analyzing_for_automix">Automix için sıra analiz ediliyor (%1$d/%2$d)…</string>
 </resources>

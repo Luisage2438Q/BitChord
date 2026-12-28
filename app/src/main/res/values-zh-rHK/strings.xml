@@ -1717,4 +1717,5 @@
     <string name="queue_sorted_for_automix">已為 Automix 排序 %1$d/%2$d 首歌曲</string>
     <string name="queue_sort_harmonic_none">佇列中尚無已分析的歌曲</string>
     <string name="queue_sort_harmonic_already">佇列已針對 Automix 最佳化</string>
+    <string name="queue_analyzing_for_automix">正在為 Automix 分析佇列 (%1$d/%2$d)…</string>
 </resources>

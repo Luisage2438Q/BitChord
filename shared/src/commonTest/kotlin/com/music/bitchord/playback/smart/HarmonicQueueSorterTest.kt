@@ -119,4 +119,22 @@ class HarmonicQueueSorterTest {
             result.ordered.map { it.id },
         )
     }
+
+    @Test
+    fun `formats BPM and Camelot badge when key is confident`() {
+        assertEquals(
+            "122 BPM · 8A",
+            HarmonicQueueSorter.formatBadge(analysis("a", bpm = 122.4, key = "A minor", keyConfidence = 0.8)),
+        )
+        assertEquals(
+            "128 BPM · 8B",
+            HarmonicQueueSorter.formatBadge(analysis("b", bpm = 128.0, key = "C major", keyConfidence = 0.5)),
+        )
+        assertEquals(
+            "118 BPM",
+            HarmonicQueueSorter.formatBadge(analysis("c", bpm = 118.0, key = "A minor", keyConfidence = 0.1)),
+        )
+        assertEquals(null, HarmonicQueueSorter.formatBadge(null))
+        assertEquals(null, HarmonicQueueSorter.formatBadge(TrackAnalysis()))
+    }
 }

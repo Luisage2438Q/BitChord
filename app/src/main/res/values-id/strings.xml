@@ -1748,4 +1748,5 @@
     <string name="queue_sorted_for_automix">%1$d dari %2$d lagu diurutkan untuk Automix</string>
     <string name="queue_sort_harmonic_none">Belum ada lagu yang dianalisis di antrean</string>
     <string name="queue_sort_harmonic_already">Antrean sudah dioptimalkan untuk Automix</string>
+    <string name="queue_analyzing_for_automix">Menganalisis antrean untuk Automix (%1$d/%2$d)…</string>
 </resources>

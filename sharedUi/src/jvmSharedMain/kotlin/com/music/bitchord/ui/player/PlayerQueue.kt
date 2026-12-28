@@ -17,6 +17,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -412,6 +413,8 @@ internal fun InlineQueue(
     onAddAllToPlaylist: ((List<Song>) -> Unit)? = null,
     /** Null hides the Automix harmonic queue sort action. */
     onSortHarmonic: (() -> Unit)? = null,
+    /** Optional per-track BPM/Camelot badges keyed by song.videoId. */
+    trackBadges: Map<String, String> = emptyMap(),
     /** Prewarmed/offscreen queue panes must not accept or finish a swipe. */
     gesturesEnabled: Boolean = true,
     onScrollingChange: (Boolean) -> Unit = {},
@@ -748,6 +751,7 @@ internal fun InlineQueue(
                             reduceAnimation = reduceAnimation,
                             canCommitSwipe = canCommitSwipe,
                             commitSwipe = commitSwipe,
+                            badge = trackBadges[track.song.videoId],
                             modifier = queueMotion(reduceAnimation, animateRowPlacement),
                         )
                     }
@@ -766,7 +770,7 @@ internal fun InlineQueue(
                     }
                     queueSection(sectionRows.getValue(section), section, drag, controlsLocked, jumpTo, onSongMenu,
                         swipesEnabled, reduceAnimation, animateRowPlacement, canCommitSwipe, commitSwipe,
-                        selectionState, ready = !presentationPending)
+                        selectionState, ready = !presentationPending, trackBadges = trackBadges)
                     hasPreviousSection = hasPreviousSection || visible
                 }
             }
@@ -784,6 +788,7 @@ internal fun InlineQueue(
                         onClick = {},
                         draggable = true,
                         lifted = true,
+                        badge = trackBadges[held.song.videoId],
                         modifier = Modifier.offset { IntOffset(0, drag.heldTop.roundToInt()) },
                     )
                 }
@@ -831,9 +836,11 @@ private fun LazyListScope.queueSection(
     commitSwipe: suspend (QueueTrack, QueueSwipeAction) -> Boolean,
     selection: QueueSelectionState,
     ready: Boolean,
+    trackBadges: Map<String, String> = emptyMap(),
 ) {
     items(rows.rendered, key = { it.key }) { track ->
         val presence = if (rows.changing) Modifier.queueSectionPresence(rows.presence) else Modifier
+        val badge = trackBadges[track.song.videoId]
         if (rows.retiring) {
             InlineQueueRow(
                 song = track.song,
@@ -842,6 +849,7 @@ private fun LazyListScope.queueSection(
                 draggable = !locked && !selection.active,
                 selectionChecked = if (selection.active) selection.isSelected(track) else null,
                 interactive = false,
+                badge = badge,
                 modifier = presence.clearAndSetSemantics {},
             )
             return@items
@@ -867,6 +875,7 @@ private fun LazyListScope.queueSection(
             reduceAnimation = reduceAnimation,
             canCommitSwipe = canCommitSwipe,
             commitSwipe = commitSwipe,
+            badge = badge,
             modifier = when {
                 held -> Modifier.alpha(0f)
                 rows.changing -> presence
@@ -920,6 +929,7 @@ private fun SwipeableQueueRow(
     onDragStart: () -> Unit = {},
     onDrag: (Float) -> Unit = {},
     onDragEnd: () -> Unit = {},
+    badge: String? = null,
 ) {
     if (selection?.active == true) {
         InlineQueueRow(
@@ -928,6 +938,7 @@ private fun SwipeableQueueRow(
             locked = locked || selection.busy,
             interactive = ready,
             selectionChecked = selection.isSelected(track),
+            badge = badge,
             modifier = modifier,
         )
         return
@@ -955,6 +966,7 @@ private fun SwipeableQueueRow(
             interactive = ready,
             controlsVisible = interactive,
             draggable = draggable,
+            badge = badge,
             onDragStart = {
                 handleDragging = currentInteractive
                 if (handleDragging) currentDragStart()
@@ -1530,6 +1542,7 @@ private fun InlineQueueRow(
     onDrag: (Float) -> Unit = {},
     onDragEnd: () -> Unit = {},
     interactive: Boolean = true,
+    badge: String? = null,
 ) {
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
 
@@ -1604,13 +1617,31 @@ private fun InlineQueueRow(
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White.copy(alpha = 0.92f),
             )
-            Text(
-                text = song.artist,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.55f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = song.artist,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.55f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (badge != null) {
+                    Text(
+                        text = badge,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Color.White.copy(alpha = 0.10f))
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                    )
+                }
+            }
         }
         when {
             selectionChecked != null -> Spacer(Modifier.width(24.dp))

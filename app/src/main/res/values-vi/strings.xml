@@ -1688,4 +1688,5 @@
     <string name="queue_sorted_for_automix">Đã sắp xếp %1$d/%2$d bài cho Automix</string>
     <string name="queue_sort_harmonic_none">Chưa có bài hát nào được phân tích trong hàng đợi</string>
     <string name="queue_sort_harmonic_already">Hàng đợi đã được tối ưu cho Automix</string>
+    <string name="queue_analyzing_for_automix">Đang phân tích hàng đợi cho Automix (%1$d/%2$d)…</string>
 </resources>

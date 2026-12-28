@@ -232,6 +232,7 @@ import com.music.bitchord.playback.commitRadioQueue
 import com.music.bitchord.playback.moveQueueEntryToUser
 import com.music.bitchord.playback.replayFromHistory
 import com.music.bitchord.playback.QueueScreenUndo
+import com.music.bitchord.playback.TrackAnalysisBadges
 import com.music.bitchord.playback.removeQueueItemWithUndo
 import com.music.bitchord.playback.removeQueueEntriesWithUndo
 import com.music.bitchord.playback.clearUserQueueWithUndo
@@ -2920,6 +2921,7 @@ private fun BitChordApp(
                     scope.launch { c.sortQueueHarmonicWithUndo() }
                 }
             },
+            trackBadges = TrackAnalysisBadges.badges.collectAsStateWithLifecycle().value,
             queueUndoNotice = { queueHaze ->
                 val undoToken = queueUndo?.token
                 QueueActionNoticeHost(

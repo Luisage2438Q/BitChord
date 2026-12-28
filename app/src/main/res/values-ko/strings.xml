@@ -1624,4 +1624,5 @@
     <string name="queue_sorted_for_automix">Automix용으로 %2$d곡 중 %1$d곡 정렬됨</string>
     <string name="queue_sort_harmonic_none">대기열에 분석된 트랙이 아직 없습니다</string>
     <string name="queue_sort_harmonic_already">대기열이 이미 Automix에 최적화되어 있습니다</string>
+    <string name="queue_analyzing_for_automix">Automix용 대기열 분석 중 (%1$d/%2$d)…</string>
 </resources>

@@ -1787,4 +1787,5 @@
     <string name="queue_sorted_for_automix">%1$d מתוך %2$d שירים מוינו עבור Automix</string>
     <string name="queue_sort_harmonic_none">אין עדיין שירים מנותחים בתור</string>
     <string name="queue_sort_harmonic_already">התור כבר מותאם עבור Automix</string>
+    <string name="queue_analyzing_for_automix">מנתח את התור עבור Automix (%1$d/%2$d)…</string>
 </resources>

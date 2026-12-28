@@ -259,13 +259,19 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
                 if (id.isBlank() || loaded.containsKey(id)) continue
                 val cached = results[id]
                 if (cached != null) {
-                    if (cached.isUsable) loaded[id] = cached
+                    if (cached.isUsable) {
+                        loaded[id] = cached
+                        com.music.bitchord.playback.TrackAnalysisBadges.publish(id, cached)
+                    }
                     continue
                 }
                 val stored = store.load(id)
                 if (stored != null) {
                     results.putIfAbsent(id, stored)
-                    if (stored.isUsable) loaded[id] = stored
+                    if (stored.isUsable) {
+                        loaded[id] = stored
+                        com.music.bitchord.playback.TrackAnalysisBadges.publish(id, stored)
+                    }
                 }
             }
             loaded
@@ -290,6 +296,7 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
             val stored = store.load(trackId) ?: return@execute
             Log.d(TAG, "Restored analysis for $trackId: bpm=${stored.bpm} conf=${stored.beatConfidence}")
             results.putIfAbsent(trackId, stored)
+            com.music.bitchord.playback.TrackAnalysisBadges.publish(trackId, stored)
         }
     }
 
@@ -464,6 +471,7 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
                         results[trackId] = whole
                         provisional.remove(trackId)
                         shortDecodes.remove(trackId)
+                        com.music.bitchord.playback.TrackAnalysisBadges.publish(trackId, whole)
                         // Only the whole-track pass is persisted. A head result
                         // is missing everything past its window — the outro, the
                         // mix-out anchor, the energy curve — and storing one
@@ -494,6 +502,7 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
                     analyzeHead(trackId, analysisUri, durationSeconds, headRendition!!)?.let { head ->
                         provisional.add(trackId)
                         results[trackId] = head
+                        com.music.bitchord.playback.TrackAnalysisBadges.publish(trackId, head)
                     }
                 }
             } catch (error: Throwable) {

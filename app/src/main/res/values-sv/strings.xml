@@ -1642,4 +1642,5 @@
     <string name="queue_sorted_for_automix">Sorterade %1$d av %2$d spår för Automix</string>
     <string name="queue_sort_harmonic_none">Inga analyserade spår i kön ännu</string>
     <string name="queue_sort_harmonic_already">Kön är redan optimerad för Automix</string>
+    <string name="queue_analyzing_for_automix">Analyserar kön för Automix (%1$d/%2$d)…</string>
 </resources>

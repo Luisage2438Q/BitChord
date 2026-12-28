@@ -1829,4 +1829,5 @@
     <string name="queue_sorted_for_automix">Posortowano %1$d z %2$d utworów dla Automix</string>
     <string name="queue_sort_harmonic_none">Brak przeanalizowanych utworów w kolejce</string>
     <string name="queue_sort_harmonic_already">Kolejka jest już zoptymalizowana dla Automix</string>
+    <string name="queue_analyzing_for_automix">Analizowanie kolejki dla Automix (%1$d/%2$d)…</string>
 </resources>

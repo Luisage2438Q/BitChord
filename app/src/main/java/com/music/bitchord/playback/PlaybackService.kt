@@ -1176,6 +1176,7 @@ class PlaybackService : MediaLibraryService() {
 
     private var queueUndoEdit: QueueUndoEdit? = null
     private var queueUndoExpiryJob: Job? = null
+    private var harmonicPreanalyzeJob: Job? = null
     private var queueUndoRestoreBatch: QueueUndoRestoreBatch? = null
     private var queueUndoRouteRevision = 0L
     private var queueUndoInvalidationRevision = 0L
@@ -3764,19 +3765,23 @@ class PlaybackService : MediaLibraryService() {
     /**
      * Reorders upcoming queue tracks (after the currently playing item) by BPM
      * beat-lock, Camelot key compatibility, and energy continuity so Automix
-     * can trigger smooth groove transitions. Preserves history, the playing
-     * track, and tier boundaries (USER_QUEUE / CONTEXT / AUTOPLAY), and records
-     * a standard Undo entry.
+     * can trigger smooth groove transitions.
+     *
+     * If most of the next tracks do not have cached analyses yet, triggers
+     * background head pre-analysis (up to 10 upcoming tracks) with a live
+     * progress notice and applies the harmonic sort automatically once ready.
      */
     private suspend fun sortQueueHarmonicWithUndo(): Boolean {
         if (ListenTogether.state.value.controlsLocked) {
             reportPartyLocked()
             return false
         }
+        harmonicPreanalyzeJob?.cancel()
+        harmonicPreanalyzeJob = null
+
         val requested = queueUndoFingerprint() ?: return false
         if (!settleQueueUndoEdit() || queueUndoFingerprint() != requested) return false
         val before = queueUndoFingerprint() ?: return false
-        val raw = before.player
         val currentIndex = before.currentIndex
         val upcomingStart = currentIndex + 1
         if (currentIndex !in before.items.indices || upcomingStart >= before.items.size) return false
@@ -3788,8 +3793,120 @@ class PlaybackService : MediaLibraryService() {
             upcoming.forEach { add(it.mediaId) }
         }
         val analyses = trackAnalyzer.loadAnalyses(trackIds)
-        // Re-check fingerprint after IO in case the queue changed while reading disk.
         if (queueUndoFingerprint() != before) return false
+
+        val window = upcoming.take(HarmonicSortConstants.HARMONIC_PREANALYZE_WINDOW)
+        val anchorId = before.items[currentIndex].mediaId
+        val missingInWindow = window.filter { analyses[it.mediaId]?.isUsable != true }
+        val anchorMissing = analyses[anchorId]?.isUsable != true
+        val readyInWindow = window.size - missingInWindow.size
+
+        // If fewer than 2 upcoming tracks (or less than half the window) are analyzed,
+        // pre-analyze the missing tracks in the background and auto-sort when ready.
+        val needsPreanalysis = missingInWindow.isNotEmpty() &&
+            (readyInWindow < 2 || readyInWindow * 2 < window.size)
+
+        if (needsPreanalysis) {
+            val targets = buildList {
+                if (anchorMissing) add(before.items[currentIndex])
+                addAll(missingInWindow)
+            }
+            startHarmonicPreanalysisAndSort(
+                expectedCurrentMediaId = anchorId,
+                windowItems = window,
+                targets = targets,
+            )
+            return true
+        }
+
+        // Enough tracks are already analyzed: sort immediately, and quietly warm up
+        // badges for any remaining unanalyzed tracks in the window.
+        val sorted = applyHarmonicSortNow(before, analyses)
+        if (missingInWindow.isNotEmpty()) {
+            requestAnalysisBatch(missingInWindow)
+        }
+        return sorted
+    }
+
+    private fun startHarmonicPreanalysisAndSort(
+        expectedCurrentMediaId: String,
+        windowItems: List<MediaItem>,
+        targets: List<MediaItem>,
+    ) {
+        val windowIds = windowItems.map { it.mediaId }.distinct()
+        val total = windowIds.size
+        harmonicPreanalyzeJob?.cancel()
+        harmonicPreanalyzeJob = scope.launch {
+            val deadline = SystemClock.elapsedRealtime() + HarmonicSortConstants.HARMONIC_PREANALYZE_TIMEOUT_MS
+            var lastReported = -1
+            while (SystemClock.elapsedRealtime() < deadline) {
+                val activePlayer = player ?: return@launch
+                val curItem = activePlayer.currentMediaItem ?: return@launch
+                if (curItem.mediaId != expectedCurrentMediaId || ListenTogether.state.value.controlsLocked) {
+                    return@launch
+                }
+
+                // Request head analysis for any target not yet analyzed or running.
+                requestAnalysisBatch(targets)
+
+                val readyCount = windowIds.count { trackAnalyzer.analysisFor(it).isUsable }
+                if (readyCount != lastReported) {
+                    lastReported = readyCount
+                    publishStickyQueueNotice(
+                        getString(R.string.queue_analyzing_for_automix, readyCount, total),
+                    )
+                }
+                val anchorReady = trackAnalyzer.analysisFor(expectedCurrentMediaId).isUsable
+                if (readyCount >= total && anchorReady) break
+                delay(700L)
+            }
+
+            queueMoveMutex.withLock {
+                val current = queueUndoFingerprint() ?: return@withLock
+                if (current.currentIndex !in current.items.indices) return@withLock
+                if (current.items[current.currentIndex].mediaId != expectedCurrentMediaId) return@withLock
+                val upcomingStart = current.currentIndex + 1
+                if (upcomingStart >= current.items.size) return@withLock
+                val ids = buildSet(current.items.size - current.currentIndex) {
+                    for (i in current.currentIndex until current.items.size) {
+                        add(current.items[i].mediaId)
+                    }
+                }
+                val freshAnalyses = trackAnalyzer.loadAnalyses(ids)
+                applyHarmonicSortNow(current, freshAnalyses)
+            }
+        }
+    }
+
+    private fun requestAnalysisBatch(items: List<MediaItem>) {
+        for (item in items) {
+            if (trackAnalyzer.analysisFor(item.mediaId).isUsable) continue
+            val uri = item.localConfiguration?.uri ?: continue
+            val durationSec = parseDurationSeconds(item.mediaMetadata.extras?.getString(EXTRA_DURATION))
+            trackAnalyzer.request(item.mediaId, uri, durationSec)
+        }
+    }
+
+    private fun parseDurationSeconds(text: String?): Double {
+        if (text.isNullOrBlank()) return 0.0
+        val parts = text.trim().split(':').mapNotNull { it.toIntOrNull() }
+        return when (parts.size) {
+            2 -> (parts[0] * 60 + parts[1]).toDouble()
+            3 -> (parts[0] * 3600 + parts[1] * 60 + parts[2]).toDouble()
+            else -> 0.0
+        }
+    }
+
+    private suspend fun applyHarmonicSortNow(
+        before: QueueUndoFingerprint,
+        analyses: Map<String, com.music.bitchord.playback.smart.TrackAnalysis>,
+    ): Boolean {
+        val raw = before.player
+        val currentIndex = before.currentIndex
+        val upcomingStart = currentIndex + 1
+        if (currentIndex !in before.items.indices || upcomingStart >= before.items.size) return false
+        val upcoming = before.items.subList(upcomingStart, before.items.size)
+        if (upcoming.size < 2) return false
 
         val anchorAnalysis = analyses[before.items[currentIndex].mediaId]
         val sortResult = com.music.bitchord.playback.smart.HarmonicQueueSorter.sortPreservingGroups(
@@ -3861,6 +3978,13 @@ class PlaybackService : MediaLibraryService() {
         return true
     }
 
+    private fun publishStickyQueueNotice(message: String) {
+        queueUndoExpiryJob?.cancel()
+        queueUndoExpiryJob = null
+        queueUndoEdit = null
+        QueueScreenUndo.publish(QueueUndoNotice(token = "", message = message))
+    }
+
     private fun publishTransientQueueNotice(message: String) {
         invalidateQueueUndo()
         val revision = queueUndoInvalidationRevision
@@ -3871,6 +3995,11 @@ class PlaybackService : MediaLibraryService() {
                 QueueScreenUndo.clear()
             }
         }
+    }
+
+    private object HarmonicSortConstants {
+        const val HARMONIC_PREANALYZE_WINDOW = 10
+        const val HARMONIC_PREANALYZE_TIMEOUT_MS = 30_000L
     }
 
     /** Whether reinsertion alone can recover the snapshot without touching the decoder/clock. */

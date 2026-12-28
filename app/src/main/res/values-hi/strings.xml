@@ -1777,4 +1777,5 @@
     <string name="queue_sorted_for_automix">Automix के लिए %2$d में से %1$d ट्रैक क्रमबद्ध</string>
     <string name="queue_sort_harmonic_none">कतार में अभी कोई विश्लेषित ट्रैक नहीं है</string>
     <string name="queue_sort_harmonic_already">कतार पहले से Automix के लिए अनुकूलित है</string>
+    <string name="queue_analyzing_for_automix">Automix के लिए कतार का विश्लेषण हो रहा है (%1$d/%2$d)…</string>
 </resources>

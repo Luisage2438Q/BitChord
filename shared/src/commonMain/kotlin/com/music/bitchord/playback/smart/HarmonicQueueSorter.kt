@@ -17,6 +17,7 @@ package com.music.bitchord.playback.smart
 
 import kotlin.math.abs
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 /**
  * Result of sorting a list of upcoming tracks for Automix.
@@ -58,6 +59,23 @@ object HarmonicQueueSorter {
 
     /** Cap for 2-opt local refinement so large queues stay sub-millisecond. */
     private const val MAX_TWO_OPT_ITEMS = 64
+
+    /**
+     * Compact label for UI badges, e.g. `"122 BPM · 8A"` when both tempo and a
+     * confident Camelot key are available, or `"122 BPM"` when only tempo is known.
+     */
+    fun formatBadge(analysis: TrackAnalysis?): String? {
+        if (analysis == null || !analysis.isUsable) return null
+        val bpm = incomingBpm(analysis).takeIf { it > 0.0 }?.roundToInt() ?: return null
+        val camelot = if (analysis.keyConfidence >= KEY_CONFIDENT) {
+            MixPlanner.camelot(analysis.key)?.let { (num, minor) ->
+                "$num${if (minor) "A" else "B"}"
+            }
+        } else {
+            null
+        }
+        return if (camelot != null) "$bpm BPM · $camelot" else "$bpm BPM"
+    }
 
     /**
      * Compatibility score for mixing from [from] into [to]. Higher is better.

@@ -1754,4 +1754,5 @@
     <string name="queue_sorted_for_automix">เรียง %1$d จาก %2$d เพลงสำหรับ Automix แล้ว</string>
     <string name="queue_sort_harmonic_none">ยังไม่มีเพลงที่วิเคราะห์แล้วในคิว</string>
     <string name="queue_sort_harmonic_already">คิวเหมาะสำหรับ Automix อยู่แล้ว</string>
+    <string name="queue_analyzing_for_automix">กำลังวิเคราะห์คิวสำหรับ Automix (%1$d/%2$d)…</string>
 </resources>

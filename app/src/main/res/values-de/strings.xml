@@ -1777,4 +1777,5 @@
     <string name="queue_sorted_for_automix">%1$d von %2$d Titeln für Automix sortiert</string>
     <string name="queue_sort_harmonic_none">Noch keine analysierten Titel in der Warteschlange</string>
     <string name="queue_sort_harmonic_already">Warteschlange ist bereits für Automix optimiert</string>
+    <string name="queue_analyzing_for_automix">Warteschlange für Automix wird analysiert (%1$d/%2$d)…</string>
 </resources>

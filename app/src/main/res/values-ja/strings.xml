@@ -1749,4 +1749,5 @@
     <string name="queue_sorted_for_automix">Automix用に%2$d曲中%1$d曲を並べ替えました</string>
     <string name="queue_sort_harmonic_none">キューに解析済みの曲がまだありません</string>
     <string name="queue_sort_harmonic_already">キューはすでにAutomix用に最適化されています</string>
+    <string name="queue_analyzing_for_automix">Automix用にキューを解析中 (%1$d/%2$d)…</string>
 </resources>
