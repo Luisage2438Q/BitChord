@@ -2431,6 +2431,18 @@ fun SettingsScreen(
             }
         }
 
+        if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.credits_section_header)) {
+            val creditsTitle = stringResource(R.string.app_full_edition_title)
+            row(creditsTitle, "credits", "creditos", "developer", "luis", "proyectado", "bitguapito", "gilberto", "diego") {
+                SettingsRow(
+                    icon = SfIcons.Info,
+                    title = creditsTitle,
+                    subtitle = stringResource(R.string.developer_credit_line),
+                    onClick = {},
+                )
+            }
+        }
+
         // Read after every group above has had its turn at the query, which is
         // what makes this an accurate "nothing here" rather than a guess.
         if (searching && !search.anyMatch) {
@@ -2440,31 +2452,22 @@ fun SettingsScreen(
         // The version line is the page's colophon, not a setting: it belongs to
         // the whole list, so it goes when the list is narrowed to a few rows.
         if (section == null && searchQuery.isBlank()) {
+        val fullEditionTitle = stringResource(R.string.app_full_edition_title)
+        val devCreditLine = stringResource(R.string.developer_credit_line)
         Text(
             text = buildAnnotatedString {
-                append("bitchord $version  ")
+                append("$fullEditionTitle\n")
+                append("BitGuapito v$version · ")
                 val linkStyles = TextLinkStyles(
                     style = SpanStyle(
                         color = MaterialTheme.colorScheme.primary,
                         textDecoration = TextDecoration.Underline,
                     ),
                 )
-                withLink(LinkAnnotation.Url("https://github.com/TeamBitChord/BitChord", linkStyles)) {
+                withLink(LinkAnnotation.Url("https://github.com/Luisage2438Q/BitChord", linkStyles)) {
                     append("GitHub")
                 }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://github.com/kushagrasinghx", linkStyles)) {
-                    append("Developer")
-                }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://discord.gg/pDdKfrdHY6", linkStyles)) {
-                    append("Discord")
-                }
-                append("  ")
-                withLink(LinkAnnotation.Url("https://bitchord.kushagrasingh.in/", linkStyles)) {
-                    append("Website")
-                }
-                append("\n~YouTube Music & Listen Together Backend")
+                append("\n$devCreditLine")
             },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

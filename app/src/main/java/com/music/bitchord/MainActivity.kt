@@ -173,6 +173,7 @@ import com.music.bitchord.ui.AddonBlockedAlert
 import com.music.bitchord.data.settings.LibrarySort
 import com.music.bitchord.data.settings.ThemeMode
 import com.music.bitchord.ui.components.AccountProfileSelector
+import com.music.bitchord.ui.components.BitGuapitoWhatsNewDialog
 import com.music.bitchord.ui.components.DacVolumeHud
 import com.music.bitchord.ui.components.DacVolumeKeys
 import com.music.bitchord.ui.components.LocalPlayingBarsMotion
@@ -877,6 +878,8 @@ private fun BitChordApp(
     // Every other surface follows the theme; Replay's page and stories remain
     // dark artwork either way. So is the welcome, drawn over all of it.
     val onboardingComplete by AppSettings.onboardingComplete.collectAsStateWithLifecycle()
+    val lastSeenReleaseNotesVersion by AppSettings.lastSeenReleaseNotesVersion.collectAsStateWithLifecycle()
+    val firstInstallPendingOverview by AppSettings.firstInstallPendingOverview.collectAsStateWithLifecycle()
     // Held through the slide away as well, so the glyphs don't turn dark over
     // the mesh while it is still on its way off the screen.
     val onboardingShown = remember { MutableTransitionState(!onboardingComplete) }
@@ -5983,8 +5986,24 @@ private fun BitChordApp(
             }
         }
 
+        // ---- What's New / First-Install BitGuapito Overview ----
+        val showReleaseNotesModal = onboardingComplete &&
+            !onboardingVisible &&
+            webSession == null &&
+            lastSeenReleaseNotesVersion < BuildConfig.VERSION_CODE
+
+        if (showReleaseNotesModal) {
+            BackHandler { AppSettings.markReleaseNotesSeen(BuildConfig.VERSION_CODE) }
+            BitGuapitoWhatsNewDialog(
+                isFirstInstall = firstInstallPendingOverview,
+                versionName = BuildConfig.VERSION_NAME,
+                hazeState = hazeState,
+                onDismiss = { AppSettings.markReleaseNotesSeen(BuildConfig.VERSION_CODE) },
+            )
+        }
+
         // ---- Update available (once per launch; held until the welcome is done) ----
-        if (showUpdateDialog && onboardingComplete) {
+        if (showUpdateDialog && onboardingComplete && !showReleaseNotesModal) {
             updateNotice?.let { update ->
                 UpdateDialogHost(update, hazeState, onClose = { showUpdateDialog = false })
             }

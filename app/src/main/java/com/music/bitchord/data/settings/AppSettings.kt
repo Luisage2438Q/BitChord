@@ -584,6 +584,12 @@ object AppSettings {
      */
     val onboardingComplete = MutableStateFlow(false)
 
+    /** Last BuildConfig.VERSION_CODE for which the What's New / First-Install overview was acknowledged. */
+    val lastSeenReleaseNotesVersion = MutableStateFlow(0)
+
+    /** True when this installation started fresh (no onboardingComplete on first boot) until overview is dismissed. */
+    val firstInstallPendingOverview = MutableStateFlow(false)
+
     /** Requests a sustained high-refresh UI. Off keeps Android's automatic policy. */
     val highPerformanceMode = MutableStateFlow(false)
 
@@ -1340,6 +1346,14 @@ object AppSettings {
         lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
+        lastSeenReleaseNotesVersion.value = prefs.getInt(KEY_LAST_SEEN_RELEASE_NOTES_VERSION, 0)
+        if (!prefs.contains(KEY_FIRST_INSTALL_PENDING_OVERVIEW)) {
+            val isFreshInstall = !onboardingComplete.value && lastSeenReleaseNotesVersion.value == 0
+            firstInstallPendingOverview.value = isFreshInstall
+            prefs.edit().putBoolean(KEY_FIRST_INSTALL_PENDING_OVERVIEW, isFreshInstall).apply()
+        } else {
+            firstInstallPendingOverview.value = prefs.getBoolean(KEY_FIRST_INSTALL_PENDING_OVERVIEW, false)
+        }
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
         performanceRefreshRate.value = normalizePerformanceRefreshRate(
             prefs.getInt(KEY_PERFORMANCE_REFRESH_RATE, DEFAULT_PERFORMANCE_REFRESH_RATE),
@@ -1917,6 +1931,15 @@ object AppSettings {
     fun setOnboardingComplete() {
         onboardingComplete.value = true
         prefs.edit().putBoolean(KEY_ONBOARDING_COMPLETE, true).apply()
+    }
+
+    fun markReleaseNotesSeen(versionCode: Int) {
+        lastSeenReleaseNotesVersion.value = versionCode
+        firstInstallPendingOverview.value = false
+        prefs.edit()
+            .putInt(KEY_LAST_SEEN_RELEASE_NOTES_VERSION, versionCode)
+            .putBoolean(KEY_FIRST_INSTALL_PENDING_OVERVIEW, false)
+            .apply()
     }
 
     fun setStopOnTaskRemoved(value: Boolean) {
@@ -2939,6 +2962,8 @@ object AppSettings {
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
     private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
+    private const val KEY_LAST_SEEN_RELEASE_NOTES_VERSION = "last_seen_release_notes_version"
+    private const val KEY_FIRST_INSTALL_PENDING_OVERVIEW = "first_install_pending_overview"
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"
     private const val KEY_PERFORMANCE_REFRESH_RATE = "performance_refresh_rate"
     private const val KEY_STOP_ON_TASK_REMOVED = "stop_on_task_removed"

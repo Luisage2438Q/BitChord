@@ -247,6 +247,8 @@ private fun ColumnScope.NamePage(
             enabled = name.isNotBlank(),
             primary = true,
         )
+        Spacer(Modifier.height(18.dp))
+        DeveloperCreditCaption()
         Spacer(Modifier.height(16.dp))
     }
 }
@@ -290,18 +292,37 @@ private fun ColumnScope.ConnectPage(
         onClick = onSkip,
         primary = false,
     )
+    Spacer(Modifier.height(14.dp))
+    DeveloperCreditCaption()
     Spacer(Modifier.height(16.dp))
 }
 
-/** Replay's heading, scaled up: the one line each page exists to say. */
+@Composable
+private fun DeveloperCreditCaption() {
+    Text(
+        text = stringResource(R.string.developer_credit_line),
+        style = MaterialTheme.typography.labelSmall.copy(
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+        ),
+        color = Color.White.copy(alpha = 0.55f),
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp),
+    )
+}
+
+/** Replay's heading, scaled so the full BitGuapito welcome message breathes cleanly. */
 @Composable
 private fun Title(text: String) {
+    val isLong = text.length > 65
     Text(
         text = text,
         style = MaterialTheme.typography.displayLarge.copy(
-            fontSize = 40.sp,
-            lineHeight = 44.sp,
-            letterSpacing = (-1.2).sp,
+            fontSize = if (isLong) 28.sp else 40.sp,
+            lineHeight = if (isLong) 33.sp else 44.sp,
+            letterSpacing = if (isLong) (-0.8).sp else (-1.2).sp,
         ),
         color = Color.White,
     )
