@@ -5,8 +5,10 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -51,8 +53,13 @@ class FreqBlogBpmKeyProviderTest {
             return """{"results":[$items]}"""
         }
 
-        server.enqueue(MockResponse().setResponseCode(200).setBody(makeResponse(50)))
-        server.enqueue(MockResponse().setResponseCode(200).setBody(makeResponse(25)))
+        // Chunks are dispatched concurrently, so match response size to the request body.
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val count = Json.parseToJsonElement(request.body.clone().readUtf8()).jsonArray.size
+                return MockResponse().setResponseCode(200).setBody(makeResponse(count))
+            }
+        }
 
         val provider = FreqBlogBpmKeyProvider(
             apiKeyProvider = { "test-api-key" },
