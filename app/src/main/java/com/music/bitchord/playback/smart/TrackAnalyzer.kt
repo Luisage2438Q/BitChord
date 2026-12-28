@@ -248,6 +248,30 @@ class TrackAnalyzer(private val context: Context, private val cache: AudioCache)
     fun analysisFor(trackId: String): TrackAnalysis = results[trackId] ?: TrackAnalysis(trackId = trackId)
 
     /**
+     * Loads known analyses for [trackIds] from memory and disk ([AnalysisStore])
+     * on [kotlinx.coroutines.Dispatchers.IO]. Used for on-demand queue actions
+     * like harmonic sorting without ever touching the filesystem on the playback thread.
+     */
+    suspend fun loadAnalyses(trackIds: Collection<String>): Map<String, TrackAnalysis> =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val loaded = HashMap<String, TrackAnalysis>(trackIds.size)
+            for (id in trackIds) {
+                if (id.isBlank() || loaded.containsKey(id)) continue
+                val cached = results[id]
+                if (cached != null) {
+                    if (cached.isUsable) loaded[id] = cached
+                    continue
+                }
+                val stored = store.load(id)
+                if (stored != null) {
+                    results.putIfAbsent(id, stored)
+                    if (stored.isUsable) loaded[id] = stored
+                }
+            }
+            loaded
+        }
+
+    /**
      * Looks [trackId] up on disk, once, off the playback thread.
      *
      * Deliberately not folded into [analysisFor], which is called several times

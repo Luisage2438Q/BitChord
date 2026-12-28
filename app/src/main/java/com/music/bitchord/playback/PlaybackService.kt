@@ -1128,6 +1128,7 @@ class PlaybackService : MediaLibraryService() {
     private val queueRemoveUndoCommand = SessionCommand(ACTION_QUEUE_REMOVE_WITH_UNDO, Bundle.EMPTY)
     private val queueRemoveEntriesUndoCommand = SessionCommand(ACTION_QUEUE_REMOVE_ENTRIES_WITH_UNDO, Bundle.EMPTY)
     private val queueClearUndoCommand = SessionCommand(ACTION_QUEUE_CLEAR_WITH_UNDO, Bundle.EMPTY)
+    private val queueHarmonicSortUndoCommand = SessionCommand(ACTION_QUEUE_HARMONIC_SORT_WITH_UNDO, Bundle.EMPTY)
     private val queueUndoCommand = SessionCommand(ACTION_QUEUE_UNDO, Bundle.EMPTY)
 
     private data class QueueUndoFingerprint(
@@ -3760,6 +3761,118 @@ class PlaybackService : MediaLibraryService() {
         )
     }
 
+    /**
+     * Reorders upcoming queue tracks (after the currently playing item) by BPM
+     * beat-lock, Camelot key compatibility, and energy continuity so Automix
+     * can trigger smooth groove transitions. Preserves history, the playing
+     * track, and tier boundaries (USER_QUEUE / CONTEXT / AUTOPLAY), and records
+     * a standard Undo entry.
+     */
+    private suspend fun sortQueueHarmonicWithUndo(): Boolean {
+        if (ListenTogether.state.value.controlsLocked) {
+            reportPartyLocked()
+            return false
+        }
+        val requested = queueUndoFingerprint() ?: return false
+        if (!settleQueueUndoEdit() || queueUndoFingerprint() != requested) return false
+        val before = queueUndoFingerprint() ?: return false
+        val raw = before.player
+        val currentIndex = before.currentIndex
+        val upcomingStart = currentIndex + 1
+        if (currentIndex !in before.items.indices || upcomingStart >= before.items.size) return false
+        val upcoming = before.items.subList(upcomingStart, before.items.size)
+        if (upcoming.size < 2) return false
+
+        val trackIds = buildSet(upcoming.size + 1) {
+            add(before.items[currentIndex].mediaId)
+            upcoming.forEach { add(it.mediaId) }
+        }
+        val analyses = trackAnalyzer.loadAnalyses(trackIds)
+        // Re-check fingerprint after IO in case the queue changed while reading disk.
+        if (queueUndoFingerprint() != before) return false
+
+        val anchorAnalysis = analyses[before.items[currentIndex].mediaId]
+        val sortResult = com.music.bitchord.playback.smart.HarmonicQueueSorter.sortPreservingGroups(
+            anchor = anchorAnalysis,
+            items = upcoming,
+            groupOf = { it.queueTier },
+            analysisOf = { analyses[it.mediaId] },
+        )
+
+        if (sortResult.analyzedCount == 0) {
+            publishTransientQueueNotice(getString(R.string.queue_sort_harmonic_none))
+            return true
+        }
+        if (!sortResult.changed) {
+            publishTransientQueueNotice(getString(R.string.queue_sort_harmonic_already))
+            return true
+        }
+
+        val oldPosition = (if (speakers.active) speakers.positionMs else raw.currentPosition).coerceAtLeast(0L)
+        crossfade?.cancelAutoMixVisual()
+        invalidateQueueUndo()
+        // Detach any active bounded context window so top-ups don't overwrite the
+        // harmonic order; Undo restores before.window cleanly.
+        boundedTopUpJob?.cancel()
+        boundedTopUpJob = null
+        boundedContextWindow = null
+
+        val mutationSettled = CompletableDeferred<Unit>()
+        queueUndoMutationSettled = mutationSettled
+        try {
+            QueueShuffle.replaceChanged(raw, upcomingStart, raw.mediaItemCount, sortResult.ordered)
+        } catch (error: Exception) {
+            queueUndoMutationSettled = null
+            boundedContextWindow = before.window?.let { QueueWindow.restore(it) }
+            throw error
+        }
+
+        partySync?.onLocalIntent()
+        saveQueueSnapshotImmediately(raw)
+        val synchronousAfter = queueUndoFingerprint() ?: return true
+        val settlingRevision = queueUndoInvalidationRevision
+        val settled = withTimeoutOrNull(1_000L) { mutationSettled.await(); true } ?: false
+        if (queueUndoMutationSettled === mutationSettled) queueUndoMutationSettled = null
+        if (!settled) return true
+        delay(1L)
+        val after = queueUndoFingerprint() ?: return true
+        if (queueUndoInvalidationRevision != settlingRevision ||
+            after != synchronousAfter
+        ) return true
+
+        val token = UUID.randomUUID().toString()
+        val edit = QueueUndoEdit(
+            token, before, oldPosition, removedCurrent = false, after,
+            SystemClock.elapsedRealtime() + 4_500L,
+        )
+        queueUndoEdit = edit
+        QueueScreenUndo.publish(
+            QueueUndoNotice(
+                token,
+                getString(R.string.queue_sorted_for_automix, sortResult.analyzedCount, sortResult.totalCount),
+            ),
+        )
+        queueUndoExpiryJob = scope.launch {
+            while (queueUndoEdit === edit) {
+                delay(minOf(100L, (edit.expiresAt - SystemClock.elapsedRealtime()).coerceAtLeast(1L)))
+                checkQueueUndoValidity()
+            }
+        }
+        return true
+    }
+
+    private fun publishTransientQueueNotice(message: String) {
+        invalidateQueueUndo()
+        val revision = queueUndoInvalidationRevision
+        QueueScreenUndo.publish(QueueUndoNotice(token = "", message = message))
+        queueUndoExpiryJob = scope.launch {
+            delay(3_000L)
+            if (queueUndoInvalidationRevision == revision && queueUndoEdit == null) {
+                QueueScreenUndo.clear()
+            }
+        }
+    }
+
     /** Whether reinsertion alone can recover the snapshot without touching the decoder/clock. */
     private fun isQueueUndoSubsequence(held: List<MediaItem>, original: List<MediaItem>): Boolean {
         var next = 0
@@ -3779,6 +3892,10 @@ class PlaybackService : MediaLibraryService() {
         val restoredWindow = before.window?.let { QueueWindow.restore(it) }
         val reinsertOnly = !edit.removedCurrent &&
             isQueueUndoSubsequence(edit.after.items, before.items)
+        val tailReorderOnly = !edit.removedCurrent && !reinsertOnly &&
+            before.currentIndex in before.items.indices &&
+            before.currentIndex < raw.mediaItemCount &&
+            (0..before.currentIndex).all { raw.getMediaItemAt(it) === before.items[it] }
         val position = if (edit.removedCurrent) edit.positionMs else
             (if (speakers.active) speakers.positionMs else raw.currentPosition).coerceAtLeast(0L)
         invalidateQueueUndo() // Consume before any callbacks: an inverse is never itself undoable.
@@ -3801,6 +3918,13 @@ class PlaybackService : MediaLibraryService() {
                         raw.addMediaItems(start, before.items.subList(start, index))
                     }
                 }
+            } else if (tailReorderOnly) {
+                QueueShuffle.replaceChanged(
+                    raw,
+                    before.currentIndex + 1,
+                    raw.mediaItemCount,
+                    before.items.drop(before.currentIndex + 1),
+                )
             } else {
                 // Never use the session wrapper's indexed seek: that is a semantic jump.
                 raw.setMediaItems(before.items, before.currentIndex, position)
@@ -10643,6 +10767,7 @@ class PlaybackService : MediaLibraryService() {
                 .add(queueRemoveUndoCommand)
                 .add(queueRemoveEntriesUndoCommand)
                 .add(queueClearUndoCommand)
+                .add(queueHarmonicSortUndoCommand)
                 .add(queueUndoCommand)
                 .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
@@ -10659,7 +10784,8 @@ class PlaybackService : MediaLibraryService() {
         ): ListenableFuture<SessionResult> {
             when (customCommand.customAction) {
                 ACTION_QUEUE_REMOVE_WITH_UNDO, ACTION_QUEUE_REMOVE_ENTRIES_WITH_UNDO,
-                ACTION_QUEUE_CLEAR_WITH_UNDO, ACTION_QUEUE_UNDO -> {
+                ACTION_QUEUE_CLEAR_WITH_UNDO, ACTION_QUEUE_HARMONIC_SORT_WITH_UNDO,
+                ACTION_QUEUE_UNDO -> {
                     val editArgs = Bundle(args)
                     return scope.future {
                         queueMoveMutex.withLock {
@@ -10667,6 +10793,8 @@ class PlaybackService : MediaLibraryService() {
                                 ACTION_QUEUE_UNDO -> undoQueueEdit(editArgs)
                                 ACTION_QUEUE_REMOVE_ENTRIES_WITH_UNDO ->
                                     removeQueueEntriesWithUndo(editArgs)
+                                ACTION_QUEUE_HARMONIC_SORT_WITH_UNDO ->
+                                    sortQueueHarmonicWithUndo()
                                 else -> removeQueueWithUndo(
                                     editArgs,
                                     customCommand.customAction == ACTION_QUEUE_CLEAR_WITH_UNDO,

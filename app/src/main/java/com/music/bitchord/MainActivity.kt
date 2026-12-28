@@ -235,6 +235,7 @@ import com.music.bitchord.playback.QueueScreenUndo
 import com.music.bitchord.playback.removeQueueItemWithUndo
 import com.music.bitchord.playback.removeQueueEntriesWithUndo
 import com.music.bitchord.playback.clearUserQueueWithUndo
+import com.music.bitchord.playback.sortQueueHarmonicWithUndo
 import com.music.bitchord.playback.undoQueueEdit
 import com.music.bitchord.playback.fromAutoplay
 import com.music.bitchord.playback.hasYouTubeOriginal
@@ -2913,16 +2914,24 @@ private fun BitChordApp(
             onQueueAddAllToPlaylist = { songs ->
                 scope.launch { performQueueBulkAction(songs, QueueBulkAction.PLAYLIST) }
             },
+            onQueueSortHarmonic = {
+                val c = controller
+                if (c != null && !refusedByHost()) {
+                    scope.launch { c.sortQueueHarmonicWithUndo() }
+                }
+            },
             queueUndoNotice = { queueHaze ->
+                val undoToken = queueUndo?.token
                 QueueActionNoticeHost(
                     notice = queueUndoNotice,
                     hazeState = queueHaze,
                     modifier = Modifier.navigationBarsPadding(),
-                    actionLabel = stringResource(R.string.queue_undo_action),
-                    onAction = {
-                        val token = queueUndo?.token
-                        val c = controller
-                        if (c != null && token != null) scope.launch { c.undoQueueEdit(token) }
+                    actionLabel = if (undoToken.isNullOrEmpty()) null else stringResource(R.string.queue_undo_action),
+                    onAction = if (undoToken.isNullOrEmpty()) null else {
+                        {
+                            val c = controller
+                            if (c != null) scope.launch { c.undoQueueEdit(undoToken) }
+                        }
                     },
                 )
             },

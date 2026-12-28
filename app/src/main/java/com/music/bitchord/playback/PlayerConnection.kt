@@ -407,6 +407,9 @@ suspend fun MediaController.removeQueueEntriesWithUndo(entries: List<QueueEntryI
 suspend fun MediaController.clearUserQueueWithUndo(): Boolean =
     acknowledgedQueueEdit(ACTION_QUEUE_CLEAR_WITH_UNDO, Bundle.EMPTY)
 
+suspend fun MediaController.sortQueueHarmonicWithUndo(): Boolean =
+    acknowledgedQueueEdit(ACTION_QUEUE_HARMONIC_SORT_WITH_UNDO, Bundle.EMPTY)
+
 suspend fun MediaController.undoQueueEdit(token: String): Boolean =
     acknowledgedQueueEdit(ACTION_QUEUE_UNDO, bundleOf(EXTRA_QUEUE_UNDO_TOKEN to token))
 

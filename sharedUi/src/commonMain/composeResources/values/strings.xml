@@ -319,6 +319,7 @@
     <string name="queue_download">Download</string>
     <string name="queue_selection_remove">Remove</string>
     <string name="queue_add_all_to_playlist">Add all to playlist</string>
+    <string name="queue_sort_harmonic">Sort for Automix</string>
     <string name="home_chip_empty">Nothing here for this one right now.</string>
     <string name="library_search_in">Search in %1$s</string>
     <string name="library_search_no_matches">No results for “%1$s”</string>

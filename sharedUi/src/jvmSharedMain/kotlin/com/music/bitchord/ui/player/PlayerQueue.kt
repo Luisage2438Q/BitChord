@@ -45,6 +45,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -409,6 +410,8 @@ internal fun InlineQueue(
     onRemoveSelected: suspend (List<QueueEntryIdentity>) -> Unit = {},
     /** Null hides the sections' Add all to playlist buttons rather than leaving them inert. */
     onAddAllToPlaylist: ((List<Song>) -> Unit)? = null,
+    /** Null hides the Automix harmonic queue sort action. */
+    onSortHarmonic: (() -> Unit)? = null,
     /** Prewarmed/offscreen queue panes must not accept or finish a swipe. */
     gesturesEnabled: Boolean = true,
     onScrollingChange: (Boolean) -> Unit = {},
@@ -617,9 +620,11 @@ internal fun InlineQueue(
         val rows = section?.let { tracks[it] }.orEmpty()
         val actionable = visible && !selectionState.active
         val userSection = section == QueueSection.USER
+        val totalUpcoming = tracks.user.size + tracks.context.size + tracks.autoplay.size
         val actions: @Composable (Boolean) -> Unit = { animate ->
             QueueSectionHeadingActions(
                 select = actionable && primary && selectInHeader && rows.isNotEmpty(),
+                sortHarmonic = actionable && primary && onSortHarmonic != null && totalUpcoming >= 2,
                 clear = actionable && userSection && rows.isNotEmpty(),
                 add = actionable && canAddAll && rows.isNotEmpty(),
                 reserveAddSpace = userSection && canAddAll,
@@ -627,6 +632,7 @@ internal fun InlineQueue(
                 enabled = !presentationPending,
                 animate = animate,
                 onSelect = selectionState::start,
+                onSortHarmonic = { onSortHarmonic?.invoke() },
                 onClear = onClear,
                 onAdd = { addAll(rows) },
             )
@@ -1091,6 +1097,7 @@ private fun QueueSourceHeading(
 @Composable
 private fun QueueSectionHeadingActions(
     select: Boolean,
+    sortHarmonic: Boolean,
     clear: Boolean,
     add: Boolean,
     reserveAddSpace: Boolean,
@@ -1098,12 +1105,16 @@ private fun QueueSectionHeadingActions(
     enabled: Boolean,
     animate: Boolean,
     onSelect: () -> Unit,
+    onSortHarmonic: () -> Unit,
     onClear: () -> Unit,
     onAdd: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         QueueHeadingAction(select, animate) { interactive ->
             QueueSelectButton(locked, onSelect, interactive && enabled)
+        }
+        QueueHeadingAction(sortHarmonic, animate) { interactive ->
+            QueueHarmonicSortButton(locked, interactive && enabled, onSortHarmonic)
         }
         QueueHeadingAction(clear, animate, if (reserveAddSpace) Modifier.weight(1f, fill = false) else Modifier) { interactive ->
             val modifier = if (reserveAddSpace) Modifier.widthIn(max = 88.dp) else Modifier
@@ -1113,6 +1124,32 @@ private fun QueueSectionHeadingActions(
             Box(if (reserveAddSpace) Modifier.padding(start = 4.dp) else Modifier) {
                 QueueAddAllButton(locked, interactive && enabled, onAdd)
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun QueueHarmonicSortButton(locked: Boolean, interactive: Boolean, onClick: () -> Unit) {
+    val label = stringResource(Res.string.queue_sort_harmonic)
+    TooltipBox(
+        positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
+        tooltip = {
+            PlainTooltip(containerColor = Color(0xFF282828), contentColor = Color.White) {
+                Text(label, color = Color.White)
+            }
+        },
+        state = rememberTooltipState(),
+        focusable = false,
+        enableUserInput = !locked && interactive,
+    ) {
+        IconButton(onClick = onClick, enabled = !locked && interactive) {
+            Icon(
+                Icons.Rounded.GraphicEq,
+                contentDescription = label,
+                tint = Color.White.copy(alpha = if (locked) 0.25f else 0.75f),
+                modifier = Modifier.size(20.dp),
+            )
         }
     }
 }

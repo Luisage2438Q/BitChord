@@ -992,6 +992,7 @@ fun NowPlayingScreen(
     onQueueBulkAction: suspend (List<Song>, QueueBulkAction) -> Boolean = { _, _ -> false },
     onQueueRemoveEntries: suspend (List<QueueEntryIdentity>) -> Unit = {},
     onQueueAddAllToPlaylist: (List<Song>) -> Unit = {},
+    onQueueSortHarmonic: (() -> Unit)? = null,
     /** The platform's Settings-backed AutoMix control, sized by the queue row. */
     queueAutoMixControl: (@Composable (Modifier) -> Unit)? = null,
     onOpenMenu: () -> Unit,
@@ -2976,6 +2977,7 @@ fun NowPlayingScreen(
                             onRemoveSelected = onQueueRemoveEntries,
                             modifier = Modifier.fillMaxSize(),
                             onAddAllToPlaylist = onQueueAddAllToPlaylist,
+                            onSortHarmonic = onQueueSortHarmonic,
                             playbackControls = queuePlaybackControls,
                             repeatMode = queueRepeatMode,
                             presentationPending = queuePresentationPending,
@@ -4785,6 +4787,7 @@ fun NowPlayingScreen(
                                     onRemoveSelected = onQueueRemoveEntries,
                                     onDragActiveChange = onQueueDragActiveChange,
                                     onAddAllToPlaylist = onQueueAddAllToPlaylist,
+                                    onSortHarmonic = onQueueSortHarmonic,
                                     playerDeckInset = queueDeckInset,
                                     collapsePlayerOnScroll = true,
                                     onRevealPlayer = { if (!queueSelection.active) queueControlsOpen = true },

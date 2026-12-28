@@ -1530,6 +1530,9 @@
     <string name="queue_removed_song">Se quitó %1$s</string>
     <string name="queue_undo_action">Deshacer</string>
     <string name="queue_cleared">Cola vaciada</string>
+    <string name="queue_sorted_for_automix">%1$d de %2$d pistas ordenadas para Automix</string>
+    <string name="queue_sort_harmonic_none">Aún no hay pistas analizadas en la cola</string>
+    <string name="queue_sort_harmonic_already">La cola ya está optimizada para Automix</string>
     <string name="queue_selected_count">Seleccionadas: %1$d</string>
     <string name="queue_playlist_added">Se añadieron %1$d de %2$d canciones</string>
     <string name="queue_playlist_partial">%1$s (%2$d incompatibles, %3$d ya estaban, %4$d fallaron)</string>
