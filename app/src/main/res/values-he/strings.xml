@@ -1788,4 +1788,11 @@
     <string name="queue_sort_harmonic_none">אין עדיין שירים מנותחים בתור</string>
     <string name="queue_sort_harmonic_already">התור כבר מותאם עבור Automix</string>
     <string name="queue_analyzing_for_automix">מנתח את התור עבור Automix (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">משתמש בעקומת אקולייזר מותאמת אישית מהמפתח (חל רק באפליקציה)</string>
+    <string name="golden_tuning_auto_preamp">קדם-מגבר אוטומטי</string>
+    <string name="golden_tuning_auto_preamp_subtitle">הגבר בסיס 0.0 dB עם מגביל רך ב--0.3 dBFS לעוצמה מרבית ללא עיוות</string>
+    <string name="golden_tuning_manual_preamp">קדם-מגבר ידני</string>
+    <string name="golden_tuning_manual_preamp_subtitle">כוונן הגבר (-6.0 עד +4.0 dB) כשמגביל הבטיחות ב--0.3 dBFS פעיל</string>
+    <string name="pipeline_golden_tuning_auto">אוטומטי</string>
 </resources>

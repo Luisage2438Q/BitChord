@@ -1784,4 +1784,11 @@
     <string name="queue_sort_harmonic_none">Aucun titre analysé dans la file pour le moment</string>
     <string name="queue_sort_harmonic_already">La file est déjà optimisée pour Automix</string>
     <string name="queue_analyzing_for_automix">Analyse de la file pour Automix (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">Utilise une courbe d\'égalisation personnalisée par le développeur (Uniquement dans l\'application)</string>
+    <string name="golden_tuning_auto_preamp">Préampli auto</string>
+    <string name="golden_tuning_auto_preamp_subtitle">Gain de base de 0,0 dB avec limiteur doux à -0,3 dBFS pour un volume maximal sans saturation</string>
+    <string name="golden_tuning_manual_preamp">Préampli manuel</string>
+    <string name="golden_tuning_manual_preamp_subtitle">Régler le gain (-6,0 à +4,0 dB) avec le limiteur de sécurité à -0,3 dBFS actif</string>
+    <string name="pipeline_golden_tuning_auto">Auto</string>
 </resources>

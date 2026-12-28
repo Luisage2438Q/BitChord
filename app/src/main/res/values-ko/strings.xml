@@ -1625,4 +1625,11 @@
     <string name="queue_sort_harmonic_none">대기열에 분석된 트랙이 아직 없습니다</string>
     <string name="queue_sort_harmonic_already">대기열이 이미 Automix에 최적화되어 있습니다</string>
     <string name="queue_analyzing_for_automix">Automix용 대기열 분석 중 (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">개발자가 맞춤 설계한 이퀄라이저 커브를 사용합니다 (앱 내에서만 적용)</string>
+    <string name="golden_tuning_auto_preamp">자동 프리앰프</string>
+    <string name="golden_tuning_auto_preamp_subtitle">클리핑 없이 최대 음량을 위한 0.0 dB 기본 게인 및 -0.3 dBFS 소프트 리미터</string>
+    <string name="golden_tuning_manual_preamp">수동 프리앰프</string>
+    <string name="golden_tuning_manual_preamp_subtitle">-0.3 dBFS 안전 리미터가 활성화된 상태에서 게인(-6.0 ~ +4.0 dB) 조절</string>
+    <string name="pipeline_golden_tuning_auto">자동</string>
 </resources>

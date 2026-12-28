@@ -1749,4 +1749,11 @@
     <string name="queue_sort_harmonic_none">Belum ada lagu yang dianalisis di antrean</string>
     <string name="queue_sort_harmonic_already">Antrean sudah dioptimalkan untuk Automix</string>
     <string name="queue_analyzing_for_automix">Menganalisis antrean untuk Automix (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">Menggunakan kurva ekualiser khusus dari pengembang (Hanya berlaku di aplikasi)</string>
+    <string name="golden_tuning_auto_preamp">Preamp otomatis</string>
+    <string name="golden_tuning_auto_preamp_subtitle">Gain dasar 0,0 dB dengan soft limiter -0,3 dBFS untuk kenyaringan maksimal tanpa distorsi</string>
+    <string name="golden_tuning_manual_preamp">Preamp manual</string>
+    <string name="golden_tuning_manual_preamp_subtitle">Atur gain (-6,0 hingga +4,0 dB) dengan limiter pengaman -0,3 dBFS aktif</string>
+    <string name="pipeline_golden_tuning_auto">Otomatis</string>
 </resources>

@@ -1643,4 +1643,11 @@
     <string name="queue_sort_harmonic_none">Inga analyserade spår i kön ännu</string>
     <string name="queue_sort_harmonic_already">Kön är redan optimerad för Automix</string>
     <string name="queue_analyzing_for_automix">Analyserar kön för Automix (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">Använder en anpassad EQ-kurva från utvecklaren (Gäller endast i appen)</string>
+    <string name="golden_tuning_auto_preamp">Auto-preamp</string>
+    <string name="golden_tuning_auto_preamp_subtitle">0,0 dB basförstärkning med -0,3 dBFS mjuk limiter för maximal ljudstyrka utan klippning</string>
+    <string name="golden_tuning_manual_preamp">Manuell preamp</string>
+    <string name="golden_tuning_manual_preamp_subtitle">Justera förstärkning (-6,0 till +4,0 dB) med -0,3 dBFS säkerhetslimiter aktiv</string>
+    <string name="pipeline_golden_tuning_auto">Auto</string>
 </resources>

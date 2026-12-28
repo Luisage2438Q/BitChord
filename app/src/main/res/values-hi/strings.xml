@@ -1778,4 +1778,11 @@
     <string name="queue_sort_harmonic_none">कतार में अभी कोई विश्लेषित ट्रैक नहीं है</string>
     <string name="queue_sort_harmonic_already">कतार पहले से Automix के लिए अनुकूलित है</string>
     <string name="queue_analyzing_for_automix">Automix के लिए कतार का विश्लेषण हो रहा है (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">डेवलपर द्वारा तैयार कस्टम इक्वलाइज़र कर्व का उपयोग करता है (केवल ऐप में लागू)</string>
+    <string name="golden_tuning_auto_preamp">ऑटो प्रीएम्प</string>
+    <string name="golden_tuning_auto_preamp_subtitle">बिना क्लिपिंग के अधिकतम लाउडनेस के लिए 0.0 dB बेस गेन और -0.3 dBFS सॉफ्ट लिमिटर</string>
+    <string name="golden_tuning_manual_preamp">मैनुअल प्रीएम्प</string>
+    <string name="golden_tuning_manual_preamp_subtitle">-0.3 dBFS सेफ्टी लिमिटर के साथ गेन (-6.0 से +4.0 dB) समायोजित करें</string>
+    <string name="pipeline_golden_tuning_auto">ऑटो</string>
 </resources>

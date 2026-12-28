@@ -1822,4 +1822,11 @@
     <string name="queue_sort_harmonic_none">В очереди пока нет проанализированных треков</string>
     <string name="queue_sort_harmonic_already">Очередь уже оптимизирована для Automix</string>
     <string name="queue_analyzing_for_automix">Анализ очереди для Automix (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">Использует авторскую кривую эквалайзера от разработчика (Только в приложении)</string>
+    <string name="golden_tuning_auto_preamp">Авто-предусилитель</string>
+    <string name="golden_tuning_auto_preamp_subtitle">Базовое усиление 0,0 дБ с мягким лимитером -0,3 dBFS для максимальной громкости без клиппинга</string>
+    <string name="golden_tuning_manual_preamp">Ручной предусилитель</string>
+    <string name="golden_tuning_manual_preamp_subtitle">Настройте усиление (от -6,0 до +4,0 дБ) при активном защитном лимитере -0,3 dBFS</string>
+    <string name="pipeline_golden_tuning_auto">Авто</string>
 </resources>

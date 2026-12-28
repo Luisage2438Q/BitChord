@@ -1778,4 +1778,11 @@
     <string name="queue_sort_harmonic_none">Noch keine analysierten Titel in der Warteschlange</string>
     <string name="queue_sort_harmonic_already">Warteschlange ist bereits für Automix optimiert</string>
     <string name="queue_analyzing_for_automix">Warteschlange für Automix wird analysiert (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">Verwendet eine vom Entwickler abgestimmte EQ-Kurve für optimalen Klang (Gilt nur in der App)</string>
+    <string name="golden_tuning_auto_preamp">Auto-Preamp</string>
+    <string name="golden_tuning_auto_preamp_subtitle">0,0 dB Basisverstärkung mit -0,3 dBFS Soft-Limiter für maximale Lautheit ohne Clipping</string>
+    <string name="golden_tuning_manual_preamp">Manueller Preamp</string>
+    <string name="golden_tuning_manual_preamp_subtitle">Vorverstärkung (-6,0 bis +4,0 dB) bei aktivem -0,3 dBFS Sicherheits-Limiter anpassen</string>
+    <string name="pipeline_golden_tuning_auto">Auto</string>
 </resources>

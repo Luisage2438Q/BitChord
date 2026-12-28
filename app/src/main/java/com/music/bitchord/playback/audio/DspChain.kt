@@ -39,6 +39,8 @@ class DspChain(
     val loudness: LoudnessProcessor = LoudnessProcessor(),
     /** First: the vocal mask was computed from the track as decoded, before any shaping. */
     val karaoke: KaraokeProcessor = KaraokeProcessor(),
+    /** Independent custom tuning stage placed after manual EQ. */
+    val goldenTuning: GoldenTuningProcessor = GoldenTuningProcessor(),
 ) : FloatAudioProcessor {
 
     private var currentSampleRate: Int = 0
@@ -49,6 +51,7 @@ class DspChain(
         karaoke.configure(sampleRate, channelCount)
         spatial.configure(sampleRate, channelCount)
         equalizer.configure(sampleRate, channelCount)
+        goldenTuning.configure(sampleRate, channelCount)
         transition.configure(sampleRate, channelCount)
         loudness.configure(sampleRate, channelCount)
     }
@@ -56,6 +59,7 @@ class DspChain(
     /** A new track has begun gaplessly on this sink; see [LoudnessProcessor.onStreamBoundary]. */
     fun onStreamBoundary() {
         karaoke.onStreamBoundary()
+        goldenTuning.onStreamBoundary()
         loudness.onStreamBoundary()
     }
 
@@ -71,11 +75,12 @@ class DspChain(
                     val sr = currentSampleRate
                     val spatialOn = spatial.enabled
                     val eqOn = equalizer.isEnabled
+                    val goldenOn = goldenTuning.isEnabled
                     val transitionOn = transition.isFiltering
                     Log.d(
                         TAG,
                         "process() #$count frames=$frames sr=$sr " +
-                            "spatial=$spatialOn eq=$eqOn transition=$transitionOn",
+                            "spatial=$spatialOn eq=$eqOn golden=$goldenOn transition=$transitionOn",
                     )
                 } catch (_: Throwable) {
                 }
@@ -85,6 +90,7 @@ class DspChain(
         karaoke.process(block)
         spatial.process(block)
         equalizer.process(block)
+        goldenTuning.process(block)
         transition.process(block)
         // The equaliser leaves its overs in place for the stages after it to
         // see; the loudness stage's limiter is what catches whatever survives.
@@ -105,6 +111,7 @@ class DspChain(
         karaoke.flush()
         spatial.flush()
         equalizer.flush()
+        goldenTuning.flush()
         transition.flush()
         loudness.flush()
     }
@@ -114,6 +121,7 @@ class DspChain(
         karaoke.reset()
         spatial.reset()
         equalizer.reset()
+        goldenTuning.reset()
         transition.reset()
         loudness.reset()
     }

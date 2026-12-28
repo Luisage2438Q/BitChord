@@ -470,6 +470,15 @@ object AppSettings {
      */
     val equalizerEnabled = MutableStateFlow(false)
 
+    /** Independent custom DSP tuning stage ("BitNick-Her • Golden Tuning"). Default ON. */
+    val goldenTuningEnabled = MutableStateFlow(true)
+
+    /** Auto Preamp for Golden Tuning (0.0 dB base + -0.3 dBFS soft limiter). Default ON. */
+    val goldenTuningAutoPreamp = MutableStateFlow(true)
+
+    /** Manual Preamp gain in dB (-6.0..+4.0, step 0.5) when Auto Preamp is OFF. */
+    val goldenTuningPreampDb = MutableStateFlow(0.0f)
+
     /** Which tab is driving it. */
     val equalizerMode = MutableStateFlow(EqualizerMode.DYNAMIC)
 
@@ -1289,6 +1298,9 @@ object AppSettings {
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
         spatialAudio.value = prefs.getBoolean(KEY_SPATIAL_AUDIO, false)
         equalizerEnabled.value = prefs.getBoolean(KEY_EQ_ENABLED, false)
+        goldenTuningEnabled.value = prefs.getBoolean(KEY_GOLDEN_TUNING_ENABLED, true)
+        goldenTuningAutoPreamp.value = prefs.getBoolean(KEY_GOLDEN_TUNING_AUTO_PREAMP, true)
+        goldenTuningPreampDb.value = prefs.getFloat(KEY_GOLDEN_TUNING_PREAMP_DB, 0.0f).coerceIn(-6.0f, 4.0f)
         equalizerMode.value = runCatching {
             EqualizerMode.valueOf(prefs.getString(KEY_EQ_MODE, null) ?: EqualizerMode.DYNAMIC.name)
         }.getOrDefault(EqualizerMode.DYNAMIC)
@@ -1725,6 +1737,32 @@ object AppSettings {
     fun setEqualizerEnabled(value: Boolean) {
         equalizerEnabled.value = value
         prefs.edit().putBoolean(KEY_EQ_ENABLED, value).apply()
+    }
+
+    fun setGoldenTuningEnabled(value: Boolean) {
+        goldenTuningEnabled.value = value
+        prefs.edit().putBoolean(KEY_GOLDEN_TUNING_ENABLED, value).apply()
+    }
+
+    fun setGoldenTuningAutoPreamp(value: Boolean) {
+        goldenTuningAutoPreamp.value = value
+        val editor = prefs.edit().putBoolean(KEY_GOLDEN_TUNING_AUTO_PREAMP, value)
+        if (value) {
+            goldenTuningPreampDb.value = 0.0f
+            editor.putFloat(KEY_GOLDEN_TUNING_PREAMP_DB, 0.0f)
+        }
+        editor.apply()
+    }
+
+    fun setGoldenTuningPreampDb(value: Float) {
+        val snapped = (kotlin.math.round(value.coerceIn(-6.0f, 4.0f) * 2f) / 2f).coerceIn(-6.0f, 4.0f)
+        goldenTuningPreampDb.value = snapped
+        val editor = prefs.edit().putFloat(KEY_GOLDEN_TUNING_PREAMP_DB, snapped)
+        if (goldenTuningAutoPreamp.value) {
+            goldenTuningAutoPreamp.value = false
+            editor.putBoolean(KEY_GOLDEN_TUNING_AUTO_PREAMP, false)
+        }
+        editor.apply()
     }
 
     fun setEqualizerMode(value: EqualizerMode) {
@@ -2867,6 +2905,9 @@ object AppSettings {
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
     private const val KEY_SPATIAL_AUDIO = "spatial_audio"
     private const val KEY_EQ_ENABLED = "equalizer_enabled"
+    private const val KEY_GOLDEN_TUNING_ENABLED = "golden_tuning_enabled"
+    private const val KEY_GOLDEN_TUNING_AUTO_PREAMP = "golden_tuning_auto_preamp"
+    private const val KEY_GOLDEN_TUNING_PREAMP_DB = "golden_tuning_preamp_db"
     private const val KEY_EQ_MODE = "equalizer_mode"
     private const val KEY_EQ_TONE_X = "equalizer_tone_x"
     private const val KEY_EQ_TONE_Y = "equalizer_tone_y"

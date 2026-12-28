@@ -187,6 +187,9 @@ fun AudioPipelineDialog(
     val bitPerfect by BitPerfectOutput.status.collectAsStateWithLifecycle()
 
     val eqEnabled by AppSettings.equalizerEnabled.collectAsStateWithLifecycle()
+    val goldenTuningEnabled by AppSettings.goldenTuningEnabled.collectAsStateWithLifecycle()
+    val goldenTuningAutoPreamp by AppSettings.goldenTuningAutoPreamp.collectAsStateWithLifecycle()
+    val goldenTuningPreampDb by AppSettings.goldenTuningPreampDb.collectAsStateWithLifecycle()
     val eqPreset by AppSettings.equalizerPreset.collectAsStateWithLifecycle()
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
     val loudnessNormalization by AppSettings.loudnessNormalization.collectAsStateWithLifecycle()
@@ -457,6 +460,19 @@ fun AudioPipelineDialog(
                 PipelineRow(stringResource(R.string.pipeline_loudness_gain), loudnessGainText)
                 PipelineRow(stringResource(R.string.pipeline_loudness_measured), loudnessMeasuredText)
                 PipelineRow(stringResource(R.string.pipeline_eq_preset), eqPresetText)
+                val goldenTuningStatusText = if (!goldenTuningEnabled) {
+                    "OFF"
+                } else if (goldenTuningAutoPreamp) {
+                    "ON (${stringResource(R.string.pipeline_golden_tuning_auto)})"
+                } else {
+                    val dbText = if (goldenTuningPreampDb == 0.0f) {
+                        "0.0 dB"
+                    } else {
+                        String.format(Locale.US, "%+.1f dB", goldenTuningPreampDb)
+                    }
+                    "ON ($dbText)"
+                }
+                PipelineRow(stringResource(R.string.golden_tuning_title), goldenTuningStatusText)
                 PipelineRow(stringResource(R.string.pipeline_stereo_expand), stereoExpandText)
                 PipelineRow(stringResource(R.string.pipeline_buffers), buffersText)
                 PipelineRow(stringResource(R.string.pipeline_output_api), outputStatus.sink.ifBlank { "AAudio" })
@@ -473,7 +489,7 @@ fun AudioPipelineDialog(
                         outputExact = outputStatus.outputExact,
                         outputExactDetail = outputStatus.outputExactDetail,
                         loudnessActive = loudnessNormalization && outputStatus.loudnessGainDb != null,
-                        eqActive = eqEnabled,
+                        eqActive = eqEnabled || goldenTuningEnabled,
                         spatialActive = spatialAudio,
                         bluetooth = outputStatus.routeKind == AudioRouting.Kind.BLUETOOTH,
                         bluetoothCodec = outputStatus.bluetoothTelemetry?.codecName,

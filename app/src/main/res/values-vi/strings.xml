@@ -1689,4 +1689,11 @@
     <string name="queue_sort_harmonic_none">Chưa có bài hát nào được phân tích trong hàng đợi</string>
     <string name="queue_sort_harmonic_already">Hàng đợi đã được tối ưu cho Automix</string>
     <string name="queue_analyzing_for_automix">Đang phân tích hàng đợi cho Automix (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">Sử dụng đường cong EQ tùy chỉnh của nhà phát triển (Chỉ áp dụng trong ứng dụng)</string>
+    <string name="golden_tuning_auto_preamp">Preamp tự động</string>
+    <string name="golden_tuning_auto_preamp_subtitle">Mức tăng cơ bản 0,0 dB với bộ giới hạn mềm -0,3 dBFS cho âm lượng tối đa không méo tiếng</string>
+    <string name="golden_tuning_manual_preamp">Preamp thủ công</string>
+    <string name="golden_tuning_manual_preamp_subtitle">Điều chỉnh mức tăng (-6,0 đến +4,0 dB) với bộ giới hạn an toàn -0,3 dBFS luôn bật</string>
+    <string name="pipeline_golden_tuning_auto">Tự động</string>
 </resources>

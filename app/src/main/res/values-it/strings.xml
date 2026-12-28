@@ -1722,4 +1722,11 @@
     <string name="queue_sort_harmonic_none">Nessun brano analizzato in coda al momento</string>
     <string name="queue_sort_harmonic_already">La coda è già ottimizzata per Automix</string>
     <string name="queue_analyzing_for_automix">Analisi della coda per Automix (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">Usa una curva di equalizzazione personalizzata dallo sviluppatore (Solo nell\'app)</string>
+    <string name="golden_tuning_auto_preamp">Preamp automatico</string>
+    <string name="golden_tuning_auto_preamp_subtitle">Guadagno base 0,0 dB con limiter morbido a -0,3 dBFS per la massima resa senza distorsione</string>
+    <string name="golden_tuning_manual_preamp">Preamp manuale</string>
+    <string name="golden_tuning_manual_preamp_subtitle">Regola il guadagno (da -6,0 a +4,0 dB) con il limiter di sicurezza a -0,3 dBFS attivo</string>
+    <string name="pipeline_golden_tuning_auto">Auto</string>
 </resources>

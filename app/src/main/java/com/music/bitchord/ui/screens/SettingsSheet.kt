@@ -258,6 +258,9 @@ fun SettingsScreen(
     // which caches the codec-list walk for the life of the process.
     val dolbyAtmosSupported = DeviceCodecs.playsDolbyAtmos
     val spatialAudio by AppSettings.spatialAudio.collectAsStateWithLifecycle()
+    val goldenTuningEnabled by AppSettings.goldenTuningEnabled.collectAsStateWithLifecycle()
+    val goldenTuningAutoPreamp by AppSettings.goldenTuningAutoPreamp.collectAsStateWithLifecycle()
+    val goldenTuningPreampDb by AppSettings.goldenTuningPreampDb.collectAsStateWithLifecycle()
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val bestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
@@ -1164,6 +1167,63 @@ fun SettingsScreen(
                         subtitle = stringResource(R.string.equalizer_subtitle),
                         onClick = onEqualizer,
                     )
+                }
+            }
+            val goldenTuningTitle = stringResource(R.string.golden_tuning_title)
+            row(goldenTuningTitle, "golden", "tuning", "bitnick", "dsp", "preamp", "limiter", "bass") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    SettingsRow(
+                        icon = SfIcons.GraphicEq,
+                        title = goldenTuningTitle,
+                        subtitle = stringResource(R.string.golden_tuning_subtitle),
+                        trailing = {
+                            IosSwitch(
+                                checked = goldenTuningEnabled,
+                                onCheckedChange = AppSettings::setGoldenTuningEnabled,
+                            )
+                        },
+                        onClick = { AppSettings.setGoldenTuningEnabled(!goldenTuningEnabled) },
+                    )
+                }
+            }
+            if (goldenTuningEnabled) {
+                val autoPreampTitle = stringResource(R.string.golden_tuning_auto_preamp)
+                row(autoPreampTitle, "preamp", "auto", "limiter", "golden", "tuning") {
+                    BypassedByBitPerfect(bitPerfectReady) {
+                        SettingsRow(
+                            icon = SfIcons.Tune,
+                            title = autoPreampTitle,
+                            subtitle = stringResource(R.string.golden_tuning_auto_preamp_subtitle),
+                            trailing = {
+                                IosSwitch(
+                                    checked = goldenTuningAutoPreamp,
+                                    onCheckedChange = AppSettings::setGoldenTuningAutoPreamp,
+                                )
+                            },
+                            onClick = { AppSettings.setGoldenTuningAutoPreamp(!goldenTuningAutoPreamp) },
+                        )
+                    }
+                }
+                val manualPreampTitle = stringResource(R.string.golden_tuning_manual_preamp)
+                val activePreampDb = if (goldenTuningAutoPreamp) 0.0f else goldenTuningPreampDb
+                val preampValueText = if (activePreampDb == 0.0f) {
+                    "0.0 dB"
+                } else {
+                    String.format(java.util.Locale.US, "%+.1f dB", activePreampDb)
+                }
+                row(manualPreampTitle, "preamp", "gain", "db", "golden", "tuning") {
+                    BypassedByBitPerfect(bitPerfectReady) {
+                        SliderRow(
+                            icon = SfIcons.VolumeUp,
+                            title = manualPreampTitle,
+                            subtitle = stringResource(R.string.golden_tuning_manual_preamp_subtitle),
+                            value = preampValueText,
+                            sliderValue = activePreampDb,
+                            onSliderValue = AppSettings::setGoldenTuningPreampDb,
+                            valueRange = -6.0f..4.0f,
+                            steps = 19,
+                        )
+                    }
                 }
             }
         }

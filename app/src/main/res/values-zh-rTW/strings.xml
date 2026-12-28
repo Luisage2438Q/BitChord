@@ -1749,4 +1749,11 @@
     <string name="queue_sort_harmonic_none">佇列中尚無已分析的歌曲</string>
     <string name="queue_sort_harmonic_already">佇列已針對 Automix 最佳化</string>
     <string name="queue_analyzing_for_automix">正在為 Automix 分析佇列 (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">使用開發者客製的等化器曲線享受音訊內容（僅於應用程式內套用）</string>
+    <string name="golden_tuning_auto_preamp">自動前級增益</string>
+    <string name="golden_tuning_auto_preamp_subtitle">0.0 dB 基準增益搭配 -0.3 dBFS 軟限幅器，在不破音下達成最大響度</string>
+    <string name="golden_tuning_manual_preamp">手動前級增益</string>
+    <string name="golden_tuning_manual_preamp_subtitle">在維持 -0.3 dBFS 安全限幅器啟用下調整增益（-6.0 至 +4.0 dB）</string>
+    <string name="pipeline_golden_tuning_auto">自動</string>
 </resources>

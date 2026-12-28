@@ -81,6 +81,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.guava.future
 import com.music.bitchord.playback.audio.DspChain
+import com.music.bitchord.playback.audio.GoldenTuningProcessor
 import com.music.bitchord.playback.cast.CastController
 import com.music.bitchord.playback.cast.CastPlayback
 import com.music.bitchord.playback.cast.CastSink
@@ -813,6 +814,8 @@ class PlaybackService : MediaLibraryService() {
     private val spatialAudioProcessorB = SpatialAudioProcessor()
     private val equalizerProcessorA = EqualizerProcessor()
     private val equalizerProcessorB = EqualizerProcessor()
+    private val goldenTuningProcessorA = GoldenTuningProcessor()
+    private val goldenTuningProcessorB = GoldenTuningProcessor()
     private val transitionFilterA = TransitionFilterProcessor()
     private val transitionFilterB = TransitionFilterProcessor()
 
@@ -2312,6 +2315,7 @@ class PlaybackService : MediaLibraryService() {
         val exoPlayer = buildPlayer(
             spatialAudioProcessorA,
             equalizerProcessorA,
+            goldenTuningProcessorA,
             transitionFilterA,
             loudnessA,
             karaokeA,
@@ -2320,6 +2324,7 @@ class PlaybackService : MediaLibraryService() {
         val sparePlayer = buildPlayer(
             spatialAudioProcessorB,
             equalizerProcessorB,
+            goldenTuningProcessorB,
             transitionFilterB,
             loudnessB,
             karaokeB,
@@ -4982,12 +4987,13 @@ class PlaybackService : MediaLibraryService() {
     private fun buildPlayer(
         spatial: SpatialAudioProcessor,
         equalizer: EqualizerProcessor,
+        goldenTuning: GoldenTuningProcessor,
         filter: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
         karaoke: KaraokeProcessor,
         ownsSession: Boolean,
     ): ExoPlayer = ExoPlayer.Builder(this)
-        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness, karaoke))
+        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, goldenTuning, filter, loudness, karaoke))
         .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
         .setLoadControl(farBufferingLoadControl())
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
@@ -8758,6 +8764,7 @@ class PlaybackService : MediaLibraryService() {
     private fun silenceSkippingRenderers(
         spatial: SpatialAudioProcessor,
         equalizer: EqualizerProcessor,
+        goldenTuning: GoldenTuningProcessor,
         transition: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
         karaoke: KaraokeProcessor,
@@ -8841,7 +8848,7 @@ class PlaybackService : MediaLibraryService() {
             // them for the same reason: it belongs to the listener and
             // the whole session, while the transition filter belongs to
             // one handoff and has to have the last word on it.
-            val dspChain = DspChain(spatial, equalizer, transition, loudness, karaoke)
+            val dspChain = DspChain(spatial, equalizer, transition, loudness, karaoke, goldenTuning)
             val precision = PrecisionAudioSink(
                 delegate = defaultSink,
                 dspChain = dspChain,
@@ -9095,6 +9102,7 @@ class PlaybackService : MediaLibraryService() {
         val newActive = buildPlayer(
             spatialAudioProcessorA,
             equalizerProcessorA,
+            goldenTuningProcessorA,
             transitionFilterA,
             loudnessA,
             karaokeA,
@@ -9103,6 +9111,7 @@ class PlaybackService : MediaLibraryService() {
         val newSpare = buildPlayer(
             spatialAudioProcessorB,
             equalizerProcessorB,
+            goldenTuningProcessorB,
             transitionFilterB,
             loudnessB,
             karaokeB,
@@ -9116,6 +9125,7 @@ class PlaybackService : MediaLibraryService() {
         applySettings(newSpare)
         newActive.repeatMode = repeatMode
         applyEqualizer()
+        applyGoldenTuning()
         applySpatialAudioEnabled()
         if (items.isNotEmpty()) {
             newActive.setMediaItems(items, index.coerceIn(items.indices), position)
@@ -9355,6 +9365,13 @@ class PlaybackService : MediaLibraryService() {
                 AppSettings.equalizerBands,
             ) { }.collect { applyEqualizer() }
         }
+        scope.launch {
+            combine<Any, Unit>(
+                AppSettings.goldenTuningEnabled,
+                AppSettings.goldenTuningAutoPreamp,
+                AppSettings.goldenTuningPreampDb,
+            ) { }.collect { applyGoldenTuning() }
+        }
     }
 
     /**
@@ -9383,6 +9400,14 @@ class PlaybackService : MediaLibraryService() {
         val balance = AppSettings.equalizerBalance.value
         equalizerProcessorA.setTuning(enabled, curve, balance)
         equalizerProcessorB.setTuning(enabled, curve, balance)
+    }
+
+    private fun applyGoldenTuning() {
+        val enabled = AppSettings.goldenTuningEnabled.value
+        val autoPreamp = AppSettings.goldenTuningAutoPreamp.value
+        val manualDb = AppSettings.goldenTuningPreampDb.value
+        goldenTuningProcessorA.setConfig(enabled, autoPreamp, manualDb)
+        goldenTuningProcessorB.setConfig(enabled, autoPreamp, manualDb)
     }
 
     /**

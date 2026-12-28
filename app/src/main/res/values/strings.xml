@@ -1659,4 +1659,11 @@
     <string name="connect_download_pc">Download BitChord for PC</string>
     <string name="connect_download_pc_subtitle">The desktop app, free on GitHub</string>
     <string name="queue_analyzing_for_automix">Analyzing queue for Automix (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">Uses a custom developer equalization curve to enjoy your content (Applies only in the app)</string>
+    <string name="golden_tuning_auto_preamp">Auto preamp</string>
+    <string name="golden_tuning_auto_preamp_subtitle">0.0 dB base gain with -0.3 dBFS soft limiter for maximum loudness without clipping</string>
+    <string name="golden_tuning_manual_preamp">Manual preamp</string>
+    <string name="golden_tuning_manual_preamp_subtitle">Adjust preamp gain (-6.0 to +4.0 dB) with the -0.3 dBFS safety limiter active</string>
+    <string name="pipeline_golden_tuning_auto">Auto</string>
 </resources>

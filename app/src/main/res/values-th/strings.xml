@@ -1755,4 +1755,11 @@
     <string name="queue_sort_harmonic_none">ยังไม่มีเพลงที่วิเคราะห์แล้วในคิว</string>
     <string name="queue_sort_harmonic_already">คิวเหมาะสำหรับ Automix อยู่แล้ว</string>
     <string name="queue_analyzing_for_automix">กำลังวิเคราะห์คิวสำหรับ Automix (%1$d/%2$d)…</string>
+    <string name="golden_tuning_title">BitNick-Her • Golden Tuning</string>
+    <string name="golden_tuning_subtitle">ใช้เส้นโค้งอีควอไลเซอร์ที่ปรับแต่งโดยนักพัฒนา (ใช้เฉพาะในแอปเท่านั้น)</string>
+    <string name="golden_tuning_auto_preamp">ปรีแอมป์อัตโนมัติ</string>
+    <string name="golden_tuning_auto_preamp_subtitle">เกนพื้นฐาน 0.0 dB พร้อมซอฟต์ลิมิตเตอร์ -0.3 dBFS เพื่อความดังสูงสุดโดยไม่แตกพร่า</string>
+    <string name="golden_tuning_manual_preamp">ปรีแอมป์แบบกำหนดเอง</string>
+    <string name="golden_tuning_manual_preamp_subtitle">ปรับเกน (-6.0 ถึง +4.0 dB) โดยมีลิมิตเตอร์ป้องกัน -0.3 dBFS ทำงานอยู่</string>
+    <string name="pipeline_golden_tuning_auto">อัตโนมัติ</string>
 </resources>
