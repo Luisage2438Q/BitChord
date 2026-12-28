@@ -745,13 +745,17 @@ fun DetailScreen(
                         BoxWithConstraints {
                             val columnWidth = trackColumnWidth(maxWidth)
                             val topSongsState = rememberLazyListState()
+                            val topColumns = remember(top) { top.chunked(SONGS_PER_COLUMN) }
                             LazyRow(
                                 state = topSongsState,
                                 contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                                 flingBehavior = rememberSnapFlingBehavior(lazyListState = topSongsState),
                             ) {
-                                items(top.chunked(SONGS_PER_COLUMN)) { column ->
+                                itemsIndexed(
+                                    items = topColumns,
+                                    key = { idx, column -> "top:${column.firstOrNull()?.videoId.orEmpty()}:$idx" },
+                                ) { _, column ->
                                     Column(Modifier.width(columnWidth)) {
                                         column.forEach { song ->
                                             CompactSongRow(
@@ -853,7 +857,10 @@ fun DetailScreen(
             }
 
             // Albums / Singles & EPs carousels (artist pages).
-            items(page.sections) { shelf ->
+            itemsIndexed(
+                items = page.sections,
+                key = { idx, shelf -> "shelf:${shelf.title}:$idx" },
+            ) { _, shelf ->
                 val canShowAll = shelf.items.size > ARTIST_ROW_MAX_ITEMS
                 val displayItems = remember(shelf.items) {
                     if (canShowAll) shelf.items.take(ARTIST_ROW_MAX_ITEMS) else shelf.items
@@ -872,7 +879,10 @@ fun DetailScreen(
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                         flingBehavior = rememberSnapFlingBehavior(lazyListState = carouselState),
                     ) {
-                        items(displayItems) { item ->
+                        itemsIndexed(
+                            items = displayItems,
+                            key = { idx, item -> "item:${item.browseId ?: item.videoId ?: item.title}:$idx" },
+                        ) { _, item ->
                             SectionCard(
                                 item = item,
                                 palette = palette,

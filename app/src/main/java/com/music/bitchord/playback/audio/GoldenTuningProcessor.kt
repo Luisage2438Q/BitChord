@@ -32,7 +32,7 @@ import kotlin.math.tanh
 class GoldenTuningProcessor : FloatAudioProcessor {
 
     @Volatile
-    var isEnabled: Boolean = true
+    var isEnabled: Boolean = false
         private set
 
     @Volatile
