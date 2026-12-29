@@ -39,8 +39,8 @@ Los enlaces son **públicos y fijos**: siempre descargan la última compilación
 
 | Archivo | Cuándo usarlo | Enlace |
 | --- | --- | --- |
-| **`app-dev-arm64-v8a-debug.apk`** | **Recomendado** (casi todos los teléfonos Android actuales) | [Descargar APK arm64](https://github.com/Luisage2438Q/BitChord/releases/download/latest/app-dev-arm64-v8a-debug.apk) |
-| **`app-dev-universal-debug.apk`** | Alternativa compatible con cualquier arquitectura | [Descargar APK universal](https://github.com/Luisage2438Q/BitChord/releases/download/latest/app-dev-universal-debug.apk) |
+| **`app-dev-arm64-v8a-release.apk`** | **Recomendado** (optimizado con R8, casi todos los Android actuales) | [Descargar APK arm64](https://github.com/Luisage2438Q/BitChord/releases/download/latest/app-dev-arm64-v8a-release.apk) |
+| **`app-dev-universal-release.apk`** | Alternativa compatible con cualquier arquitectura | [Descargar APK universal](https://github.com/Luisage2438Q/BitChord/releases/download/latest/app-dev-universal-release.apk) |
 | **Página de la versión** | Ver todos los archivos del último release | [Ir a Releases](https://github.com/Luisage2438Q/BitChord/releases/tag/latest) |
 
 > **Nota de instalación:** Activa *"Instalar apps desconocidas"* en tu navegador o gestor de archivos. Usa siempre el mismo APK (`arm64-v8a`) en cada actualización para que Android instale encima sin pedir desinstalar.
