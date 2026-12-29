@@ -707,6 +707,7 @@ internal class LyricPlayhead(
             sampledAtMs = if (sampledAt > 0L) nanosToMs(sampledAt) else Double.NaN,
             discontinuity = discontinuity,
             isPlaying = (position.isPlaying ?: isPlaying) && position.advancing,
+            knownRate = position.playbackSpeed.toDouble(),
         )
     }
 }

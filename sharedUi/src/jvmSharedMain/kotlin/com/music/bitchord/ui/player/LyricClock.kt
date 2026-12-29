@@ -8,6 +8,7 @@ internal data class LyricClockReading(
     val sampledAtMs: Double,
     val discontinuity: Long,
     val isPlaying: Boolean,
+    val knownRate: Double = Double.NaN,
 )
 
 /**
@@ -78,6 +79,7 @@ internal class LyricClock(startMs: Long) {
 
     /** Whether the rate has been measured across a long enough stretch to be trusted. */
     private var rateSettled = false
+    private var hasExternalRate = false
 
     // A reading that disagreed with the anchor, kept until the next one says
     // whether the song really moved or the reading was wrong.
@@ -139,7 +141,7 @@ internal class LyricClock(startMs: Long) {
     /** An obsolete running effect must also stop as soon as a stopped transport sample arrives. */
     fun frame(nowMs: Double, reading: LyricClockReading): Long {
         observe(reading, nowMs)?.let { return it }
-        return frame(nowMs, reading.positionMs, reading.sampledAtMs, reading.discontinuity)
+        return frame(nowMs, reading.positionMs, reading.sampledAtMs, reading.discontinuity, reading.knownRate)
     }
 
     /**
@@ -150,14 +152,30 @@ internal class LyricClock(startMs: Long) {
      * taken, or NaN where nobody said — it is then dated by the first frame that
      * sees it, the best that can be done. [discontinuity] is any value that
      * changes when the playhead jumps on purpose; only its changing matters.
+     * [knownRate], when finite and positive, locks the clock to the player's
+     * actual speed instead of estimating it from noisy audio timestamps.
      */
-    fun frame(nowMs: Double, reportedMs: Long, sampledAtMs: Double, discontinuity: Long): Long {
+    fun frame(
+        nowMs: Double,
+        reportedMs: Long,
+        sampledAtMs: Double,
+        discontinuity: Long,
+        knownRate: Double = Double.NaN,
+    ): Long {
+        if (knownRate.isFinite() && knownRate > 0.0) {
+            rate = knownRate.coerceIn(MIN_RATE, MAX_RATE)
+            rateSettled = true
+            hasExternalRate = true
+        } else {
+            hasExternalRate = false
+        }
         val firstOfRun = lastNowMs.isNaN()
         if (discontinuity != lastDiscontinuity) {
             if (lastDiscontinuity != null && !firstOfRun) jumpPending = true
             lastDiscontinuity = discontinuity
         }
-        val isNew = reportedMs != lastReportMs ||
+        val samePosition = reportedMs == lastReportMs
+        val isNew = !samePosition ||
             (!sampledAtMs.isNaN() && sampledAtMs != lastSampledAtMs)
         lastReportMs = reportedMs
         lastSampledAtMs = sampledAtMs
@@ -190,7 +208,10 @@ internal class LyricClock(startMs: Long) {
         lastNowMs = nowMs
         advance(nowMs, dt)
 
-        if (isNew) {
+        // While playing without an announced jump, a poll that returns the exact
+        // same position as before means AudioTrack/Bluetooth has not ticked yet;
+        // do not re-anchor backwards onto a stalled timestamp.
+        if (isNew && (!samePosition || jumpPending)) {
             // A stamp from the future is a frame clock running a hair behind
             // the reading; one from before the anchor is out of order, and says
             // nothing the anchor does not.
@@ -288,6 +309,7 @@ internal class LyricClock(startMs: Long) {
      * easing a tempo back — is still followed within the window.
      */
     private fun learnRate() {
+        if (hasExternalRate) return
         val newest = historySize - 1
         if (newest < 1) return
         var oldest = 0
@@ -339,6 +361,7 @@ internal class LyricClock(startMs: Long) {
                 startGlide(nowMs - dt, displayedMs - (target - step), correction = true)
                 displayedMs = target + glideOffsetMs * (1.0 - smoothstep(dt / GLIDE_MS))
             }
+            abs(error) <= JITTER_DEADBAND_MS -> displayedMs += step
             else -> {
                 // Behind runs fast, ahead runs slow — and slow is floored well
                 // above zero, so the words never stop to wait. The share of the
@@ -419,6 +442,7 @@ private const val MAX_RATE = 2.0
  * correction never reads as anything; and at half speed at the slowest, the
  * words never read as stopped.
  */
+private const val JITTER_DEADBAND_MS = 25.0
 private const val CORRECTION_MS = 600.0
 private const val MAX_SLEW = 0.25
 private const val MAX_SLOW = 0.5

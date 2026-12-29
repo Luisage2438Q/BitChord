@@ -48,6 +48,10 @@ class PlaybackPosition {
     var isPlaying by mutableStateOf<Boolean?>(null)
         private set
 
+    /** Known playback speed (e.g. 1.0f, 1.25f) captured with this reading, or NaN when unknown. */
+    var playbackSpeed by mutableStateOf(Float.NaN)
+        private set
+
     /** Only publish a new seek identity together with its landing position, never the old reading. */
     internal var sampledSeeks by mutableIntStateOf(0)
         private set
@@ -75,12 +79,18 @@ class PlaybackPosition {
      * — the desktop's audio thread — so it carries the moment it was true and
      * not the moment it arrived.
      */
-    fun report(positionMs: Long, sampledAtNanos: Long = System.nanoTime(), isPlaying: Boolean? = null) {
+    fun report(
+        positionMs: Long,
+        sampledAtNanos: Long = System.nanoTime(),
+        isPlaying: Boolean? = null,
+        playbackSpeed: Float = Float.NaN,
+    ) {
         // An observer still running in paused UI state must see that a new sample is already playing.
         Snapshot.withMutableSnapshot {
             this.positionMs = positionMs
             this.sampledAtNanos = sampledAtNanos
             this.isPlaying = isPlaying
+            this.playbackSpeed = playbackSpeed
             sampledSeeks = seeks
         }
     }
