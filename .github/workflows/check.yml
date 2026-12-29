@@ -4,6 +4,7 @@ on:
   push:
     branches: [main, feat/harmonic-queue-sort]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: check-${{ github.workflow }}-${{ github.ref }}
@@ -67,7 +68,7 @@ jobs:
           path: app/build/outputs/apk/dev/release/*.apk
 
       - name: Publish public release (fixed download link)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/harmonic-queue-sort'
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/feat/harmonic-queue-sort'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
