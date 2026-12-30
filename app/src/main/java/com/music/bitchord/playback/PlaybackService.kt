@@ -9565,7 +9565,7 @@ class PlaybackService : MediaLibraryService() {
         val exoPlayer = player ?: return
         val localUri = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
         if (!mediaId.isNullOrBlank() && localUri != null && localUri.startsWith("file://")) {
-            serviceScope.launch(Dispatchers.IO) {
+            scope.launch(Dispatchers.IO) {
                 val parsed = ReplayGainTags.preload(localUri, mediaId)
                 if (parsed != null) {
                     withContext(Dispatchers.Main) {

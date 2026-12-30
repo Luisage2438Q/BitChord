@@ -3654,6 +3654,7 @@ fun SettingsChoicePage(
                             },
                         )
                     },
+                    footer = stringResource(R.string.automix_preset_subtitle),
                 ) { preset ->
                     AppSettings.setAutomixPreset(preset)
                     onChosen()
