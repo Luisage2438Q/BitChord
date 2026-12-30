@@ -93,6 +93,7 @@ import com.music.bitchord.playback.dsd.DsdExtractorsFactory
 import com.music.bitchord.playback.audio.DirectAudioProbe
 import com.music.bitchord.playback.audio.OutputNegotiator
 import com.music.bitchord.playback.audio.PcmEncoding
+import com.music.bitchord.playback.audio.ReplayGainTags
 import com.music.bitchord.playback.audio.SourceDescriptor
 import com.music.bitchord.playback.audio.bitperfect.AndroidIdleReleaseScheduler
 import com.music.bitchord.playback.audio.bitperfect.BitPerfectAudioSink
@@ -9539,8 +9540,17 @@ class PlaybackService : MediaLibraryService() {
             AudioOutputStatus.current.value.routeKind == AudioRouting.Kind.PHONE
         ) return null
         val id = mediaId?.takeIf { it.isNotBlank() } ?: return null
-        val loudnessDb = StreamResolver.loudnessDbFor(id) ?: return null
-        return (-loudnessDb * 100.0).roundToInt().coerceIn(MIN_LOUDNESS_GAIN_MB, MAX_LOUDNESS_GAIN_MB)
+        val maxGainMb = if (AppSettings.loudnessBoostToMatch.value) {
+            MAX_LOUDNESS_BOOST_GAIN_MB
+        } else {
+            MAX_LOUDNESS_GAIN_MB
+        }
+        val loudnessDb = StreamResolver.loudnessDbFor(id)
+        if (loudnessDb != null) {
+            return (-loudnessDb * 100.0).roundToInt().coerceIn(MIN_LOUDNESS_GAIN_MB, maxGainMb)
+        }
+        val replayGainDb = ReplayGainTags.cachedGainDbFor(id) ?: return null
+        return (replayGainDb * 100.0).roundToInt().coerceIn(MIN_LOUDNESS_GAIN_MB, maxGainMb)
     }
 
     /**
@@ -9553,6 +9563,17 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun setupLoudness(mediaId: String?) {
         val exoPlayer = player ?: return
+        val localUri = exoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
+        if (!mediaId.isNullOrBlank() && localUri != null && localUri.startsWith("file://")) {
+            serviceScope.launch(Dispatchers.IO) {
+                val parsed = ReplayGainTags.preload(localUri, mediaId)
+                if (parsed != null) {
+                    withContext(Dispatchers.Main) {
+                        publishLoudnessFor(mediaId)
+                    }
+                }
+            }
+        }
         activeLoudness().track(mediaId, nextMediaIdOf(exoPlayer))
         publishLoudnessFor(mediaId)
     }
@@ -12673,6 +12694,8 @@ class PlaybackService : MediaLibraryService() {
         /** Bounds on a track's normalization gain, in millibels: the range the platform LoudnessEnhancer this replaced accepted. */
         const val MIN_LOUDNESS_GAIN_MB = -1500
         const val MAX_LOUDNESS_GAIN_MB = 300
+        /** Safe upward loudness-matching ceiling (+6 dB), guarded by PeakLimiter. */
+        const val MAX_LOUDNESS_BOOST_GAIN_MB = 600
 
         /** How long [scheduleLoudnessRetry] waits for a still-resolving figure. */
         const val LOUDNESS_RETRY_MS = 6_000L

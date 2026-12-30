@@ -83,7 +83,7 @@ object AppUpdateChecker {
      * releases only through GitHub's redirect for a transferred repo, which
      * lasts as long as no new repo takes that old name.
      */
-    private const val RELEASE_REPO = "TeamBitChord/BitChord"
+    private const val RELEASE_REPO = "Luisage2438Q/BitGuapito"
 
     private fun releasesUrl(repo: String) = "https://api.github.com/repos/$repo/releases"
     private fun latestReleaseUrl(repo: String) = "${releasesUrl(repo)}/latest"
@@ -159,9 +159,20 @@ object AppUpdateChecker {
             } else {
                 val release = parsed as? JsonObject ?: return@runCatching null
                 val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching null
-                Candidate(release, tag.removePrefix("v"), selectUpdateApk(release, abis, prefix))
+                val version = extractReleaseVersion(tag, release) ?: return@runCatching null
+                Candidate(release, version, selectUpdateApk(release, abis, prefix))
             }
         }.getOrNull()
+
+    private fun extractReleaseVersion(tag: String, release: JsonObject): String? {
+        val cleanTag = tag.removePrefix("v").trim()
+        if (cleanTag.firstOrNull()?.isDigit() == true) return cleanTag
+        val name = release["name"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val body = release["body"]?.jsonPrimitive?.contentOrNull.orEmpty()
+        val versionRegex = Regex("""\bv?(\d+\.\d+(?:\.\d+)*)\b""")
+        return versionRegex.find(name)?.groupValues?.get(1)
+            ?: versionRegex.find(body)?.groupValues?.get(1)
+    }
 
     /**
      * A release only carries the TV app when the TV app changed, so the latest
@@ -243,7 +254,9 @@ object AppUpdateChecker {
             ?.mapNotNull { asset ->
                 val name = asset["name"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val url = asset["browser_download_url"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                val ours = name.startsWith(prefix, ignoreCase = true) &&
+                val isBitGuapitoAsset = name.startsWith("app-dev-", ignoreCase = true) &&
+                    name.endsWith("-release.apk", ignoreCase = true)
+                val ours = (name.startsWith(prefix, ignoreCase = true) || isBitGuapitoAsset) &&
                     name.endsWith(".apk", ignoreCase = true) &&
                     asset["state"]?.jsonPrimitive?.contentOrNull == "uploaded"
                 if (!ours) return@mapNotNull null
@@ -256,10 +269,15 @@ object AppUpdateChecker {
             .orEmpty()
 
         supportedAbis.forEach { abi ->
-            apks.firstOrNull { it.name.substringBeforeLast('.').endsWith("_$abi", ignoreCase = true) }
-                ?.let { return it }
+            apks.firstOrNull {
+                val stem = it.name.substringBeforeLast('.')
+                stem.endsWith("_$abi", ignoreCase = true) ||
+                    stem.equals("app-dev-$abi-release", ignoreCase = true)
+            }?.let { return it }
         }
         return apks.firstOrNull { asset ->
+            asset.name.equals("app-dev-universal-release.apk", ignoreCase = true)
+        } ?: apks.firstOrNull { asset ->
             asset.name.substringBeforeLast('.').substringAfter(prefix).none { it == '_' }
         }
     }

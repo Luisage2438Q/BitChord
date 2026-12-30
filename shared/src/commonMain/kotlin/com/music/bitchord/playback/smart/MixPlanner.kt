@@ -20,6 +20,7 @@
 package com.music.bitchord.playback.smart
 
 import com.music.bitchord.data.settings.AutomixPerformanceMode
+import com.music.bitchord.data.settings.AutomixPreset
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -65,6 +66,8 @@ data class MixPlanInput(
     val seamReason: String? = null,
     /** Active device performance profile governing DSP transition complexity. */
     val performanceMode: AutomixPerformanceMode = AutomixPerformanceMode.PERFORMANCE,
+    /** User-selected Spotify-style transition preset (Auto, Fade, Overlap). */
+    val preset: AutomixPreset = AutomixPreset.AUTO,
 )
 
 data class MixPlan(
@@ -403,6 +406,44 @@ object MixPlanner {
         var decision = input.seamReason?.let {
             MixDecision(MixStyles[MixStyleId.SEAM], MixStyleId.SEAM, "seam", it)
         } ?: MixStrategy.select(facts)
+
+        // Apply Spotify-style transition preset (Auto, Fade, Overlap).
+        if (input.seamReason == null && decision.style.id != MixStyleId.SEAM) {
+            when (input.preset) {
+                AutomixPreset.AUTO -> Unit
+                AutomixPreset.FADE -> {
+                    val target = if (facts.soft) MixStyleId.SOFT_LANDING else MixStyleId.CROSSFADE
+                    if (decision.style.id != target) {
+                        decision = decision.copy(
+                            style = MixStyles[target],
+                            substitute = "preset-fade ${decision.style.id.id} → ${target.id}",
+                        )
+                    }
+                }
+                AutomixPreset.OVERLAP -> {
+                    val target = when {
+                        facts.beatLocked && facts.barsAvailable >= MixStyles[MixStyleId.BASS_SWAP].minBars -> {
+                            if (input.performanceMode.allowsFullDsp &&
+                                MixStrategy.pairHash(facts.outId, facts.inId) % 2L == 1L
+                            ) {
+                                MixStyleId.FILTER_SWEEP
+                            } else {
+                                MixStyleId.BASS_SWAP
+                            }
+                        }
+                        facts.outGrid && facts.barsAvailable >= MixStyles[MixStyleId.FILTER_HANDOVER].minBars &&
+                            input.performanceMode.allowsFullDsp -> MixStyleId.FILTER_HANDOVER
+                        else -> MixStyleId.CROSSFADE
+                    }
+                    if (decision.style.id != target) {
+                        decision = decision.copy(
+                            style = MixStyles[target],
+                            substitute = "preset-overlap ${decision.style.id.id} → ${target.id}",
+                        )
+                    }
+                }
+            }
+        }
 
         // Enforce device performance profile (Lite = clean volume crossfade, Balanced = bass-swap without heavy filters/echo).
         if (input.seamReason == null && decision.style.id != MixStyleId.SEAM) {

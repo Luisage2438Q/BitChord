@@ -107,8 +107,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          VERSION_NAME="$(sed -n 's/.*bitchordVersionName.*"\([^"]*\)".*/\1/p' build.gradle.kts | head -n1)"
           gh release delete latest --cleanup-tag --yes || true
-          gh release create latest app/build/outputs/apk/dev/release/app-dev-arm64-v8a-release.apk app/build/outputs/apk/dev/release/app-dev-universal-release.apk --target "$GITHUB_SHA" --title "BitGuapito (última versión)" --notes "Última compilación optimizada con R8 de BitGuapito (firma fija verificada). Usa arm64-v8a en casi todos los teléfonos." --latest
+          gh release create latest app/build/outputs/apk/dev/release/app-dev-arm64-v8a-release.apk app/build/outputs/apk/dev/release/app-dev-universal-release.apk --target "$GITHUB_SHA" --title "BitGuapito v${VERSION_NAME}" --notes "BitGuapito v${VERSION_NAME} — compilación optimizada con R8 (firma fija verificada). Usa arm64-v8a en casi todos los teléfonos." --latest
 
       - name: Upload test reports
         if: failure()

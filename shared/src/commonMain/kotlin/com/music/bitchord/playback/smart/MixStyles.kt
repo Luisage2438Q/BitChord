@@ -141,12 +141,14 @@ object MixStyles {
                 MixLane.HP to listOf(k(0.0, OPEN_LOW), k(1.0, 1800.0)),
                 MixLane.LP to listOf(k(0.0, OPEN_HIGH), k(0.5, OPEN_HIGH), k(1.0, 7000.0, MixEase.IN)),
                 MixLane.LOW to bassSwapOut(0.5, 0.125),
+                MixLane.MID to listOf(k(0.0, 0.0), k(0.45, 0.0), k(0.85, -4.5, MixEase.IN), k(1.0, -5.5)),
             ),
             into = mapOf(
                 MixLane.GAIN to equalIn,
                 MixLane.LP to listOf(k(0.0, 350.0), k(1.0, OPEN_HIGH)),
                 MixLane.HP to listOf(k(0.0, 180.0), k(0.45, 160.0), k(0.55, OPEN_LOW, MixEase.OUT)),
                 MixLane.LOW to bassSwapIn(0.5, 0.125),
+                MixLane.MID to listOf(k(0.0, -3.5), k(0.55, 0.0, MixEase.OUT)),
             ),
         ),
         // This song's last beats go into the echo and it thins and fades away
@@ -175,11 +177,13 @@ object MixStyles {
             out = mapOf(
                 MixLane.GAIN to equalOut,
                 MixLane.LOW to bassSwapOut(0.5, 0.0625),
+                MixLane.MID to listOf(k(0.0, 0.0), k(0.45, 0.0), k(0.9, -4.5, MixEase.IN), k(1.0, -5.5)),
                 MixLane.HIGH to listOf(k(0.0, 0.0), k(1.0, -8.0)),
             ),
             into = mapOf(
                 MixLane.GAIN to equalIn,
                 MixLane.LOW to bassSwapIn(0.5, 0.0625),
+                MixLane.MID to listOf(k(0.0, -3.5), k(0.55, 0.0, MixEase.OUT)),
                 MixLane.HIGH to listOf(k(0.0, -8.0), k(1.0, 0.0)),
             ),
         ),
@@ -194,12 +198,14 @@ object MixStyles {
                 MixLane.HP to listOf(k(0.0, OPEN_LOW), k(0.45, OPEN_LOW), k(1.0, 1800.0, MixEase.IN)),
                 MixLane.LP to listOf(k(0.0, OPEN_HIGH), k(0.55, OPEN_HIGH), k(1.0, 6500.0, MixEase.IN)),
                 MixLane.LOW to bassSwapOut(0.5, 0.125),
+                MixLane.MID to listOf(k(0.0, 0.0), k(0.45, 0.0), k(0.9, -4.5, MixEase.IN), k(1.0, -5.5)),
             ),
             into = mapOf(
                 MixLane.GAIN to listOf(k(0.0, 0.0), k(0.5, 0.85, MixEase.SIN), k(1.0, 1.0)),
                 MixLane.LP to listOf(k(0.0, 400.0), k(0.6, OPEN_HIGH, MixEase.OUT)),
                 MixLane.HP to listOf(k(0.0, 180.0), k(0.45, 160.0), k(0.55, OPEN_LOW, MixEase.OUT)),
                 MixLane.LOW to bassSwapIn(0.5, 0.125),
+                MixLane.MID to listOf(k(0.0, -3.5), k(0.55, 0.0, MixEase.OUT)),
             ),
         ),
         // On one tempo, for an incoming song that starts strong: it takes over in
@@ -210,11 +216,13 @@ object MixStyles {
             out = mapOf(
                 MixLane.GAIN to listOf(k(0.0, 1.0), k(0.3, 0.8), k(1.0, 0.0, MixEase.COS)),
                 MixLane.LOW to bassSwapOut(0.3, 0.125),
+                MixLane.MID to listOf(k(0.0, 0.0), k(0.3, -2.5), k(1.0, -6.0, MixEase.IN)),
                 MixLane.HIGH to listOf(k(0.0, 0.0), k(1.0, -10.0)),
             ),
             into = mapOf(
                 MixLane.GAIN to listOf(k(0.0, 0.0), k(0.3, 1.0, MixEase.SIN)),
                 MixLane.LOW to bassSwapIn(0.3, 0.125),
+                MixLane.MID to listOf(k(0.0, -2.5), k(0.35, 0.0, MixEase.OUT)),
             ),
         ),
         // On one tempo, short: for little room, or two vocals that mustn't overlap long.

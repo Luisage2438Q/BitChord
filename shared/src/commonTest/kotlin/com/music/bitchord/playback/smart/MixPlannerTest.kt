@@ -1,6 +1,7 @@
 package com.music.bitchord.playback.smart
 
 import com.music.bitchord.data.settings.AutomixPerformanceMode
+import com.music.bitchord.data.settings.AutomixPreset
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.test.Test
@@ -48,12 +49,14 @@ class MixPlannerTest {
         earliest: Double = 0.0,
         seamReason: String? = null,
         performanceMode: AutomixPerformanceMode = AutomixPerformanceMode.PERFORMANCE,
+        preset: AutomixPreset = AutomixPreset.AUTO,
     ) = MixPlanner.plan(
         MixPlanInput(
             out = out, into = into, outId = "a", inId = "b",
             outDurationSec = out.duration, inDurationSec = into.duration,
             earliestOutSec = earliest, maxBars = 16, seamReason = seamReason,
             performanceMode = performanceMode,
+            preset = preset,
         ),
     )
 
@@ -298,5 +301,46 @@ class MixPlannerTest {
         assertTrue(MixLane.HP in sweep.out && MixLane.LP in sweep.out)
         assertTrue(MixLane.HP in sweep.into && MixLane.LP in sweep.into)
         assertEquals(16, sweep.bars)
+    }
+
+    @Test
+    fun fadePresetForcesCleanFadeWithoutFiltersOrEcho() {
+        val p = plan(analysis(), analysis(bpm = 118.0), preset = AutomixPreset.FADE)
+        assertTrue(p.style.id == MixStyleId.CROSSFADE || p.style.id == MixStyleId.SOFT_LANDING)
+        assertFalse(p.style.usesFilters)
+        assertFalse(p.style.echoes)
+    }
+
+    @Test
+    fun overlapPresetPrefersBeatLockedBlendAndRespectsLiteProfile() {
+        val overlap = plan(analysis(), analysis(bpm = 118.0), preset = AutomixPreset.OVERLAP)
+        assertTrue(
+            overlap.style.id == MixStyleId.BASS_SWAP || overlap.style.id == MixStyleId.FILTER_SWEEP,
+            "unexpected style ${overlap.style.id}",
+        )
+
+        val lite = plan(
+            analysis(),
+            analysis(bpm = 118.0),
+            performanceMode = AutomixPerformanceMode.EFFICIENT,
+            preset = AutomixPreset.OVERLAP,
+        )
+        assertEquals(MixStyleId.CROSSFADE, lite.style.id)
+    }
+
+    @Test
+    fun djStylesIncludeMidVocalPocketDuckingOnBothTracks() {
+        for (id in listOf(
+            MixStyleId.FILTER_HANDOVER,
+            MixStyleId.BASS_SWAP,
+            MixStyleId.FILTER_SWEEP,
+            MixStyleId.EARLY_HANDOVER,
+        )) {
+            val style = MixStyles[id]
+            assertTrue(MixLane.MID in style.out, "${id.id} missing out MID lane")
+            assertTrue(MixLane.MID in style.into, "${id.id} missing into MID lane")
+            assertTrue(MixStyles.value(style, true, MixLane.MID, 1.0) < 0.0, "${id.id} out MID should duck")
+            assertTrue(MixStyles.value(style, false, MixLane.MID, 0.0) < 0.0, "${id.id} into MID should duck")
+        }
     }
 }

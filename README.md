@@ -12,8 +12,8 @@
 
 <br/>
 
-[![Última versión](https://img.shields.io/github/v/release/Luisage2438Q/BitChord?style=for-the-badge&label=Descarga&labelColor=0d1117)](https://github.com/Luisage2438Q/BitChord/releases/tag/latest)
-[![Licencia](https://img.shields.io/github/license/Luisage2438Q/BitChord?style=for-the-badge&label=Licencia&labelColor=0d1117)](LICENSE)
+[![Última versión](https://img.shields.io/github/v/release/Luisage2438Q/BitGuapito?style=for-the-badge&label=Descarga&labelColor=0d1117)](https://github.com/Luisage2438Q/BitGuapito/releases/tag/latest)
+[![Licencia](https://img.shields.io/github/license/Luisage2438Q/BitGuapito?style=for-the-badge&label=Licencia&labelColor=0d1117)](LICENSE)
 [![Idioma](https://img.shields.io/badge/Idioma-Espa%C3%B1ol-e63946?style=for-the-badge&labelColor=0d1117)](#novedades)
 
 <br/>
@@ -39,9 +39,9 @@ Los enlaces son **públicos y fijos**: siempre descargan la última compilación
 
 | Archivo | Cuándo usarlo | Enlace |
 | --- | --- | --- |
-| **`app-dev-arm64-v8a-release.apk`** | **Recomendado** (optimizado con R8, casi todos los Android actuales) | [Descargar APK arm64](https://github.com/Luisage2438Q/BitChord/releases/download/latest/app-dev-arm64-v8a-release.apk) |
-| **`app-dev-universal-release.apk`** | Alternativa compatible con cualquier arquitectura | [Descargar APK universal](https://github.com/Luisage2438Q/BitChord/releases/download/latest/app-dev-universal-release.apk) |
-| **Página de la versión** | Ver todos los archivos del último release | [Ir a Releases](https://github.com/Luisage2438Q/BitChord/releases/tag/latest) |
+| **`app-dev-arm64-v8a-release.apk`** | **Recomendado** (optimizado con R8, casi todos los Android actuales) | [Descargar APK arm64](https://github.com/Luisage2438Q/BitGuapito/releases/download/latest/app-dev-arm64-v8a-release.apk) |
+| **`app-dev-universal-release.apk`** | Alternativa compatible con cualquier arquitectura | [Descargar APK universal](https://github.com/Luisage2438Q/BitGuapito/releases/download/latest/app-dev-universal-release.apk) |
+| **Página de la versión** | Ver todos los archivos del último release | [Ir a Releases](https://github.com/Luisage2438Q/BitGuapito/releases/tag/latest) |
 
 > **Nota de instalación:** Activa *"Instalar apps desconocidas"* en tu navegador o gestor de archivos. Usa siempre el mismo APK (`arm64-v8a`) en cada actualización para que Android instale encima sin pedir desinstalar.
 

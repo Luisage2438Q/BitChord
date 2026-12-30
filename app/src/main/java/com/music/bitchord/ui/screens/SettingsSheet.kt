@@ -167,6 +167,7 @@ import com.music.bitchord.data.settings.BitPerfectMode
 import com.music.bitchord.playback.AudioOutputStatus
 import com.music.bitchord.playback.audio.bitperfect.BitPerfectOutput
 import com.music.bitchord.data.settings.AutomixPerformanceMode
+import com.music.bitchord.data.settings.AutomixPreset
 import com.music.bitchord.playback.smart.AutomixModels
 import com.music.bitchord.R
 import com.music.bitchord.data.sources.DeviceCodecs
@@ -247,6 +248,7 @@ fun SettingsScreen(
     val hapticFeedback by AppSettings.hapticFeedbackEnabled.collectAsStateWithLifecycle()
     val automixModels by AutomixModels.state.collectAsStateWithLifecycle()
     val automixPerformance by AppSettings.automixPerformanceMode.collectAsStateWithLifecycle()
+    val automixPreset by AppSettings.automixPreset.collectAsStateWithLifecycle()
     val automixSameAlbum by AppSettings.automixSameAlbum.collectAsStateWithLifecycle()
     val automixAutoReorderQueue by AppSettings.automixAutoReorderQueue.collectAsStateWithLifecycle()
     val skipSilence by AppSettings.skipSilence.collectAsStateWithLifecycle()
@@ -311,6 +313,7 @@ fun SettingsScreen(
     val usbAllowFixedVolume by AppSettings.usbAllowFixedVolume.collectAsStateWithLifecycle()
     val convertForLimitedDac by AppSettings.convertForLimitedDac.collectAsStateWithLifecycle()
     val loudnessNormalization by AppSettings.loudnessNormalization.collectAsStateWithLifecycle()
+    val loudnessBoostToMatch by AppSettings.loudnessBoostToMatch.collectAsStateWithLifecycle()
     val loudnessOffOnSpeaker by AppSettings.loudnessOffOnSpeaker.collectAsStateWithLifecycle()
     val outputStatus by AudioOutputStatus.current.collectAsStateWithLifecycle()
     val playingFormat by NerdStats.current.collectAsStateWithLifecycle()
@@ -839,6 +842,16 @@ fun SettingsScreen(
                     )
                 }
             }
+            val loudnessBoostTitle = stringResource(R.string.loudness_boost_to_match)
+            row(loudnessBoostTitle, "loudness", "boost", "replaygain", "limiter") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    SettingsSubRow(
+                        title = loudnessBoostTitle,
+                        checked = loudnessBoostToMatch,
+                        onCheckedChange = AppSettings::setLoudnessBoostToMatch,
+                    )
+                }
+            }
             // Automix decides its own length from each pair of tracks —
             // tempo, key, structure — so it replaces the manual slider rather
             // than needing it set to anything first.
@@ -1033,6 +1046,18 @@ fun SettingsScreen(
                         },
                         onClick = AutomixModels::download,
                         trailing = {},
+                    )
+                }
+            }
+            val automixPresetTitle = stringResource(R.string.automix_preset)
+            row(automixPresetTitle, "preset", "fade", "overlap", "spotify", "mixer") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    SettingsRow(
+                        icon = SfIcons.Tune,
+                        title = automixPresetTitle,
+                        subtitle = stringResource(R.string.automix_preset_subtitle),
+                        value = automixPreset.localizedLabel(),
+                        onClick = { onOpenChoice(SettingsChoiceKind.AUTOMIX_PRESET) },
                     )
                 }
             }
@@ -2475,7 +2500,7 @@ fun SettingsScreen(
                         textDecoration = TextDecoration.Underline,
                     ),
                 )
-                withLink(LinkAnnotation.Url("https://github.com/Luisage2438Q/BitChord", linkStyles)) {
+                withLink(LinkAnnotation.Url("https://github.com/Luisage2438Q/BitGuapito", linkStyles)) {
                     append("GitHub")
                 }
                 append("\n$devCreditLine")
@@ -2731,6 +2756,15 @@ private fun AutomixPerformanceMode.localizedLabel(): String = stringResource(
         AutomixPerformanceMode.EFFICIENT -> R.string.automix_mode_efficient
         AutomixPerformanceMode.BALANCED -> R.string.automix_mode_balanced
         AutomixPerformanceMode.PERFORMANCE -> R.string.automix_mode_performance
+    },
+)
+
+@Composable
+private fun AutomixPreset.localizedLabel(): String = stringResource(
+    when (this) {
+        AutomixPreset.AUTO -> R.string.automix_preset_auto
+        AutomixPreset.FADE -> R.string.automix_preset_fade
+        AutomixPreset.OVERLAP -> R.string.automix_preset_overlap
     },
 )
 
@@ -3521,6 +3555,7 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     AUDIO_QUALITY_WIFI(R.string.on_wifi),
     AUDIO_QUALITY_CELLULAR(R.string.on_mobile_data),
     DOWNLOAD_QUALITY(R.string.download_quality),
+    AUTOMIX_PRESET(R.string.automix_preset),
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
     BIT_PERFECT(R.string.bit_perfect_output),
     FONT(R.string.font),
@@ -3600,6 +3635,27 @@ fun SettingsChoicePage(
                     footer = stringResource(R.string.download_quality_dialog_subtitle),
                 ) { quality ->
                     AppSettings.setDownloadQuality(quality)
+                    onChosen()
+                }
+            }
+
+            SettingsChoiceKind.AUTOMIX_PRESET -> {
+                val selected by AppSettings.automixPreset.collectAsStateWithLifecycle()
+                ChoiceGroup(
+                    options = AutomixPreset.entries,
+                    selected = selected,
+                    label = { it.localizedLabel() },
+                    detail = {
+                        stringResource(
+                            when (it) {
+                                AutomixPreset.AUTO -> R.string.automix_preset_auto_subtitle
+                                AutomixPreset.FADE -> R.string.automix_preset_fade_subtitle
+                                AutomixPreset.OVERLAP -> R.string.automix_preset_overlap_subtitle
+                            },
+                        )
+                    },
+                ) { preset ->
+                    AppSettings.setAutomixPreset(preset)
                     onChosen()
                 }
             }

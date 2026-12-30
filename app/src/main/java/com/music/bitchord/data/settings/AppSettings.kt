@@ -349,6 +349,9 @@ object AppSettings {
      */
     val automixAutoReorderQueue = MutableStateFlow(true)
 
+    /** Spotify-style transition preset (Auto, Fade, Overlap). */
+    val automixPreset = MutableStateFlow(com.music.bitchord.data.settings.AutomixPreset.AUTO)
+
     /**
      * Automix blends two songs in a row from the same album too. Off by
      * default: an album runs gapless, the way it was mastered.
@@ -412,6 +415,8 @@ object AppSettings {
 
     /** Skip loudness normalization while the active output is the phone's own speaker. */
     val loudnessOffOnSpeaker = MutableStateFlow(true)
+    /** Allows safe upward loudness matching (up to +6 dB, protected by PeakLimiter). */
+    val loudnessBoostToMatch = MutableStateFlow(false)
 
     /**
      * Whether a source offering a Dolby Atmos rendition is allowed to serve it.
@@ -1295,6 +1300,12 @@ object AppSettings {
         sleepTimerFadeOut.value = prefs.getBoolean(KEY_SLEEP_TIMER_FADE_OUT, true)
         automixSameAlbum.value = prefs.getBoolean(KEY_AUTOMIX_SAME_ALBUM, false)
         automixAutoReorderQueue.value = prefs.getBoolean(KEY_AUTOMIX_AUTO_REORDER_QUEUE, true)
+        automixPreset.value = runCatching {
+            com.music.bitchord.data.settings.AutomixPreset.valueOf(
+                prefs.getString(KEY_AUTOMIX_PRESET, null)
+                    ?: com.music.bitchord.data.settings.AutomixPreset.AUTO.name,
+            )
+        }.getOrDefault(com.music.bitchord.data.settings.AutomixPreset.AUTO)
         val recommendedMode = AutomixPerformanceMode.recommendedForRamMb(deviceTotalRamMb)
         automixPerformanceMode.value = runCatching {
             AutomixPerformanceMode.valueOf(
@@ -1317,6 +1328,7 @@ object AppSettings {
         convertForLimitedDac.value = prefs.getBoolean(KEY_CONVERT_FOR_LIMITED_DAC, false)
         loudnessNormalization.value = prefs.getBoolean(KEY_LOUDNESS_NORMALIZATION, true)
         loudnessOffOnSpeaker.value = prefs.getBoolean(KEY_LOUDNESS_OFF_ON_SPEAKER, true)
+        loudnessBoostToMatch.value = prefs.getBoolean(KEY_LOUDNESS_BOOST_TO_MATCH, false)
         dolbyAtmos.value = prefs.getBoolean(KEY_DOLBY_ATMOS, true)
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
@@ -1726,6 +1738,11 @@ object AppSettings {
     fun setAutomixAutoReorderQueue(value: Boolean) {
         automixAutoReorderQueue.value = value
         prefs.edit().putBoolean(KEY_AUTOMIX_AUTO_REORDER_QUEUE, value).apply()
+    }
+
+    fun setAutomixPreset(value: com.music.bitchord.data.settings.AutomixPreset) {
+        automixPreset.value = value
+        prefs.edit().putString(KEY_AUTOMIX_PRESET, value.name).apply()
     }
 
     fun setAutomixPerformanceMode(value: AutomixPerformanceMode) {
@@ -2417,6 +2434,11 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LOUDNESS_OFF_ON_SPEAKER, value).apply()
     }
 
+    fun setLoudnessBoostToMatch(value: Boolean) {
+        loudnessBoostToMatch.value = value
+        prefs.edit().putBoolean(KEY_LOUDNESS_BOOST_TO_MATCH, value).apply()
+    }
+
     fun setLoudnessNormalization(value: Boolean) {
         loudnessNormalization.value = value
         prefs.edit().putBoolean(KEY_LOUDNESS_NORMALIZATION, value).apply()
@@ -2938,6 +2960,7 @@ object AppSettings {
     private const val KEY_SLEEP_TIMER_FADE_OUT = "sleep_timer_fade_out"
     private const val KEY_AUTOMIX_SAME_ALBUM = "automix_same_album"
     private const val KEY_AUTOMIX_AUTO_REORDER_QUEUE = "automix_auto_reorder_queue"
+    private const val KEY_AUTOMIX_PRESET = "automix_preset"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"
@@ -2947,6 +2970,7 @@ object AppSettings {
     private const val KEY_CONVERT_FOR_LIMITED_DAC = "convert_for_limited_dac"
     private const val KEY_LOUDNESS_NORMALIZATION = "loudness_normalization"
     private const val KEY_LOUDNESS_OFF_ON_SPEAKER = "loudness_off_on_speaker"
+    private const val KEY_LOUDNESS_BOOST_TO_MATCH = "loudness_boost_to_match"
     private const val KEY_DOLBY_ATMOS = "dolby_atmos"
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"

@@ -895,6 +895,14 @@
     <string name="automix_mode_performance_subtitle">4 threads · análise mais rápida · maior uso de bateria e calor</string>
 
 
+    <string name="automix_preset">Transition preset</string>
+    <string name="automix_preset_subtitle">Choose how Automix blends tracks, similar to Spotify Mixer.</string>
+    <string name="automix_preset_auto">Auto</string>
+    <string name="automix_preset_auto_subtitle">Picks the best transition automatically for each pair of songs.</string>
+    <string name="automix_preset_fade">Fade</string>
+    <string name="automix_preset_fade_subtitle">Clean volume fade between tracks with no heavy DJ effects.</string>
+    <string name="automix_preset_overlap">Overlap</string>
+    <string name="automix_preset_overlap_subtitle">Longer 16-bar beat-locked blends with bass swap and mid vocal ducking.</string>
     <string name="automix_performance">Desempenho do Automix</string>
 
     <string name="automix_performance_subtitle">Define quanto uso de CPU a análise em segundo plano pode usar</string>
@@ -983,6 +991,7 @@
     <string name="prefer_usb_dac">Preferir DAC USB</string>
     <string name="loudness_normalization">Normalização de volume</string>
     <string name="loudness_normalization_subtitle">Deixa todas as faixas com a mesma intensidade sonora</string>
+    <string name="loudness_boost_to_match">Boost quieter tracks (with limiter)</string>
     <string name="loudness_off_on_speaker">Desativar no altifalante do telefone</string>
     <string name="loudness_target">Intensidade alvo</string>
     <string name="loudness_target_subtitle">Mais baixo combina com fones; mais alto, com o carro ou o alto-falante do celular</string>
@@ -1801,7 +1810,7 @@
     <string name="first_install_overview_title">Welcome to BitGuapito!</string>
     <string name="first_install_overview_body">**Spanish-first focused development** 🇲🇽\n\nEverything **BitGuapito** brings compared to original BitChord:\n- **Spanish-focused experience:** fixed Spanish artist/type tile labels and natural localization.\n- **BitNick-Her • Golden Tuning:** custom developer audio signature enabled by default with auto preamp and -0.3 dBFS soft limiter.\n- **Ultra-fast harmonic Automix:** BPM + Camelot queue sorting with batch metadata resolution up to 100 tracks.\n- **More responsive lyric glow:** tuned word-by-word bloom sensitivity.\n- **Smoother UI:** stable list keys and keyboard-safe welcome layout.</string>
     <string name="post_update_whats_new_title">What\'s new in BitGuapito %1$s</string>
-    <string name="post_update_whats_new_body">**What\'s new in BitGuapito v1.15.3:**\n\n- **Clean system branding:** removed the remaining *\"BitChord Dev\"* manifest label and updated backup filenames/errors to **BitGuapito**.\n- **PC Connect clarified:** connection strings now clearly state that **BitGuapito** on Android connects to **BitChord** on PC.\n- **Verified fixed signature:** updates cleanly over `v1.15.2` without reinstalling.\n- *(New app icon is saved for a future update.)*</string>
+    <string name="post_update_whats_new_body">**What\'s new in BitGuapito v1.16 (Automix 2.5):**\n\n- **Transition presets (Spotify Mixer style):** choose **Auto**, **Fade**, or **Overlap** (up to 16 beat-locked bars) in Settings.\n- **Vocal-pocket MID ducking:** smoother 3-band EQ cuts during blends so vocals don\'t clash in headphones.\n- **Warmer reverb-out tail:** diffused multi-tap echo/loop tail with zero extra memory allocation.\n- **ReplayGain for local FLAC + safe boost:** reads `REPLAYGAIN_TRACK_GAIN` and adds a limiter-protected +6 dB boost option.\n- **In-app updater:** now checks `Luisage2438Q/BitGuapito` directly and updates in place with the fixed signature.</string>
     <string name="whats_new_continue_button">Let\'s go!</string>
     <string name="automix_auto_reorder_queue">Auto-sort queue</string>
     <string name="automix_auto_reorder_queue_subtitle">Harmonically sorts upcoming tracks by BPM and key when a queue starts (preserves albums)</string>

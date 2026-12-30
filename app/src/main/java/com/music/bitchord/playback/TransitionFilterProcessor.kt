@@ -552,20 +552,33 @@ class TransitionFilterProcessor : BaseAudioProcessor() {
         val low = echoLow
         val high = echoHigh
         var position = echoPosition
+        // Two extra read offsets inside the existing ring diffuse repeats into a warm reverb-out tail
+        // without allocating additional delay buffers.
+        val tap1Offset = (delay * 0.382f).toInt().coerceIn(0, delay - 1)
+        val tap2Offset = (delay * 0.618f).toInt().coerceIn(0, delay - 1)
         for (f in 0 until frameCount) {
             send += sendStep
             dry += dryStep
             val base = f * channels
             val ringBase = position * channels
+            var tap1Pos = position - tap1Offset
+            if (tap1Pos < 0) tap1Pos += delay
+            var tap2Pos = position - tap2Offset
+            if (tap2Pos < 0) tap2Pos += delay
+            val tap1Base = tap1Pos * channels
+            val tap2Base = tap2Pos * channels
             for (c in 0 until channels) {
                 val input = samples[base + c]
                 val delayed = ring[ringBase + c]
-                val darker = low[c] + lowCoefficient * (delayed - low[c])
+                val diffused = delayed * 0.68f +
+                    ring[tap1Base + c] * 0.20f +
+                    ring[tap2Base + c] * 0.12f
+                val darker = low[c] + lowCoefficient * (diffused - low[c])
                 low[c] = darker
                 val rumble = high[c] + highCoefficient * (darker - high[c])
                 high[c] = rumble
                 ring[ringBase + c] = input * send + (darker - rumble) * ECHO_FEEDBACK
-                samples[base + c] = input * dry + delayed * ECHO_WET
+                samples[base + c] = input * dry + diffused * ECHO_WET
             }
             if (++position == delay) position = 0
         }
@@ -713,13 +726,13 @@ class TransitionFilterProcessor : BaseAudioProcessor() {
          * purpose: a long run of repeats over the incoming song was heard as
          * the outgoing one glitching.
          */
-        private const val ECHO_FEEDBACK = 0.4f
+        private const val ECHO_FEEDBACK = 0.56f
 
         /** How loud the repeats come back against the dry signal they echo. */
-        private const val ECHO_WET = 0.5f
+        private const val ECHO_WET = 0.58f
 
         /** Corners of the loop's one-pole filters: each repeat loses air above and rumble below. */
-        private const val ECHO_LOW_PASS_HZ = 3_500f
+        private const val ECHO_LOW_PASS_HZ = 2_800f
         private const val ECHO_HIGH_PASS_HZ = 250f
 
         /** Mirrors [com.music.bitchord.playback.smart.MAX_ECHO_SECONDS]; bounds the ring. */
