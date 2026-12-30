@@ -208,7 +208,7 @@
     <string name="automix">Mezcla automática</string>
     <string name="automix_overview">Resumen de mezcla automática</string>
     <string name="automix_preset">Preset de transición</string>
-    <string name="automix_preset_subtitle">Elige cómo Automix mezcla tus canciones, al estilo del Mixer de Spotify.</string>
+    <string name="automix_preset_subtitle">Elige cómo Automix mezcla tus canciones: Auto, Fade o Superposición.</string>
     <string name="automix_preset_auto">Auto</string>
     <string name="automix_preset_auto_subtitle">Elige la mejor transición automáticamente para cada par de canciones.</string>
     <string name="automix_preset_fade">Fade</string>
@@ -1777,7 +1777,7 @@
     <string name="first_install_overview_title">¡Bienvenido a BitGuapito!</string>
     <string name="first_install_overview_body">**Enfoque principal en el idioma español** 🇲🇽\n\nTodo lo exclusivo que trae **BitGuapito** frente al BitChord original:\n- **Desarrollo enfocado en español:** corrección de etiquetas de artista/canción en mosaicos y textos adaptados naturalmente.\n- **BitNick-Her • Golden Tuning:** firma de audio propia activada por defecto con preamp automático y limitador suave a -0.3 dBFS.\n- **Automix inteligente ultrarrápido:** ordenamiento armónico (BPM + tonalidad Camelot) con consulta en lote para hasta 100 canciones.\n- **Letras con brillo más sensible:** resaltado palabra por palabra afinado para lucir más vivo al ritmo de la voz.\n- **Interfaz más fluida:** listas optimizadas y bienvenida estable con el teclado.</string>
     <string name="post_update_whats_new_title">Novedades en BitGuapito %1$s</string>
-    <string name="post_update_whats_new_body">**Novedades de BitGuapito v1.16.1 (Automix 2.5):**\n\n- **Reinicio automático de transiciones:** restablece únicamente las transiciones (conservando intactas las claves BPM y Camelot) para que todas usen las herramientas de Automix 2.5.\n- **Botón Reiniciar mezcla:** ahora dentro de **Resumen de mezcla automática** puedes forzar una mezcla diferente al instante si la actual no te convenció.</string>
+    <string name="post_update_whats_new_body">**Novedades de BitGuapito v1.16.1:**\n\n- **Reinicio automático de transiciones:** restablece únicamente las transiciones (conservando intactas las claves BPM y Camelot) para que todas usen las herramientas de Automix 2.5.\n- **Botón Reiniciar mezcla:** ahora dentro de **Resumen de mezcla automática** puedes forzar una mezcla diferente al instante si la actual no te convenció.\n\n**Incluido desde BitGuapito v1.16 (Automix 2.5):**\n\n- **Presets de transición:** elige **Auto**, **Fade** o **Superposición** (hasta 16 barras en beat) en Ajustes.\n- **Recorte de medios vocales (EQ de 3 bandas):** curvas suaves en `MID` para que no choquen las voces en audífonos.\n- **Salida con reverberación / bucle cálida:** eco difuminado multi-tap sin gastar memoria extra.\n- **ReplayGain en FLAC locales + subida segura:** lee `REPLAYGAIN_TRACK_GAIN` y agrega opción de subir hasta +6 dB con limitador.\n- **Actualizador In-App:** ahora revisa `Luisage2438Q/BitGuapito` directamente y actualiza encima con la firma fija.</string>
     <string name="whats_new_continue_button">¡A darle!</string>
     <string name="automix_auto_reorder_queue">Ordenar cola automáticamente</string>
     <string name="automix_auto_reorder_queue_subtitle">Al reproducir una lista, acomoda las siguientes canciones por BPM y tonalidad (respeta álbumes)</string>
