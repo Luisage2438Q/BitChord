@@ -39,6 +39,8 @@ data class PairFacts(
     val barsAvailable: Int,
     val outId: String,
     val inId: String,
+    /** Incremented when the user manually resets/re-rolls a transition. */
+    val variant: Int = 0,
 )
 
 data class MixDecision(
@@ -124,7 +126,10 @@ object MixStrategy {
         if (usable.isEmpty()) return candidates.first().first
         val top = usable.maxOf { it.second }
         val tied = usable.filter { it.second == top }
-        return if (tied.size == 1) tied[0].first else tied[(pairHash(f.outId, f.inId) % tied.size).toInt()].first
+        val base = if (tied.size == 1) tied[0].first else tied[(pairHash(f.outId, f.inId) % tied.size).toInt()].first
+        if (f.variant <= 0 || usable.size == 1) return base
+        val baseIndex = usable.indexOfFirst { it.first == base }.coerceAtLeast(0)
+        return usable[(baseIndex + f.variant) % usable.size].first
     }
 
     fun select(f: PairFacts): MixDecision {

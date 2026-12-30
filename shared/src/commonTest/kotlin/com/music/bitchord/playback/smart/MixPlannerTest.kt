@@ -50,6 +50,7 @@ class MixPlannerTest {
         seamReason: String? = null,
         performanceMode: AutomixPerformanceMode = AutomixPerformanceMode.PERFORMANCE,
         preset: AutomixPreset = AutomixPreset.AUTO,
+        variant: Int = 0,
     ) = MixPlanner.plan(
         MixPlanInput(
             out = out, into = into, outId = "a", inId = "b",
@@ -57,6 +58,7 @@ class MixPlannerTest {
             earliestOutSec = earliest, maxBars = 16, seamReason = seamReason,
             performanceMode = performanceMode,
             preset = preset,
+            variant = variant,
         ),
     )
 
@@ -342,5 +344,27 @@ class MixPlannerTest {
             assertTrue(MixStyles.value(style, true, MixLane.MID, 1.0) < 0.0, "${id.id} out MID should duck")
             assertTrue(MixStyles.value(style, false, MixLane.MID, 0.0) < 0.0, "${id.id} into MID should duck")
         }
+    }
+
+    @Test
+    fun rerollVariantSelectsDifferentStyleForSamePair() {
+        val auto0 = plan(analysis(), analysis(bpm = 118.0), preset = AutomixPreset.AUTO, variant = 0)
+        val auto1 = plan(analysis(), analysis(bpm = 118.0), preset = AutomixPreset.AUTO, variant = 1)
+        assertTrue(auto0.style.id != auto1.style.id, "expected different AUTO style after reroll, both were ${auto0.style.id}")
+
+        val overlap0 = plan(analysis(), analysis(bpm = 118.0), preset = AutomixPreset.OVERLAP, variant = 0)
+        val overlap1 = plan(analysis(), analysis(bpm = 118.0), preset = AutomixPreset.OVERLAP, variant = 1)
+        assertTrue(overlap0.style.id != overlap1.style.id, "expected different OVERLAP style after reroll, both were ${overlap0.style.id}")
+    }
+
+    @Test
+    fun variantStoreResetClearsOverridesAndBumpsGeneration() {
+        MixVariantStore.resetAll()
+        val before = MixVariantStore.generation.value
+        assertEquals(1, MixVariantStore.reroll("songA", "songB"))
+        assertEquals(1, MixVariantStore.variantFor("songA", "songB"))
+        MixVariantStore.resetAll()
+        assertEquals(0, MixVariantStore.variantFor("songA", "songB"))
+        assertTrue(MixVariantStore.generation.value > before)
     }
 }

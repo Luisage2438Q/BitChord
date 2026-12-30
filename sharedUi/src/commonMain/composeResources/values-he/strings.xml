@@ -239,4 +239,5 @@
         <item quantity="other">%1$d פריטים</item>
     </plurals>
     <string name="queue_sort_harmonic">מיון עבור Automix</string>
+    <string name="automix_reroll_mix">Re-roll mix</string>
 </resources>

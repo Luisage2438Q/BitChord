@@ -25,6 +25,7 @@ import com.music.bitchord.playback.smart.MixPlanner
 import com.music.bitchord.playback.smart.MixStyle
 import com.music.bitchord.playback.smart.MixStyleId
 import com.music.bitchord.playback.smart.MixStyles
+import com.music.bitchord.playback.smart.MixVariantStore
 import com.music.bitchord.playback.smart.MixWaveform
 import com.music.bitchord.playback.smart.TrackAnalysis
 import com.music.bitchord.playback.smart.TransitionPlan
@@ -488,6 +489,7 @@ class CrossfadeController(
 
     /** Dedupes the per-tick plan log down to one line per distinct verdict. */
     private var lastPlanVerdict = ""
+    private var lastVariantGeneration = -1
 
     /**
      * Where the listener last seeked to, as (media id, seconds): a seek that
@@ -1111,6 +1113,12 @@ class CrossfadeController(
         val advanced = true
 
         val currentSec = player.currentPosition / 1000.0
+        val variantGen = MixVariantStore.generation.value
+        if (variantGen != lastVariantGeneration) {
+            lastVariantGeneration = variantGen
+            lastPlanVerdict = ""
+        }
+        MixVariantStore.setActivePair(currentItem.mediaId, nextItem.mediaId)
         val input = MixPlanInput(
             out = currentAnalysis,
             into = nextAnalysis,
@@ -1122,6 +1130,7 @@ class CrossfadeController(
             maxBars = AUTOMIX_MAX_BARS,
             performanceMode = AppSettings.automixPerformanceMode.value,
             preset = AppSettings.automixPreset.value,
+            variant = MixVariantStore.variantFor(currentItem.mediaId, nextItem.mediaId),
         )
         val natural = MixPlanner.plan(input)
         val seam = seamReason(currentItem, nextItem, duration / 1000.0, natural.mixOutSec)

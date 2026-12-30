@@ -287,6 +287,7 @@
     <string name="mix_view_one_bar">۱ میزان</string>
     <string name="mix_view_seconds">%1$d ثانیه</string>
     <string name="mix_view_bpm">%1$d ضرب در دقیقه</string>
+    <string name="automix_reroll_mix">Re-roll mix</string>
     <string name="automix_overview_unavailable">انتقال اتومیکس در پیش رو نیست</string>
     <string name="queue_selected_count">%1$d مورد انتخاب شد</string>
     <string name="queue_select_all">انتخاب همه</string>

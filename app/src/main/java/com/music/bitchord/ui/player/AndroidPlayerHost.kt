@@ -141,6 +141,9 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override fun setMixViewOpen(open: Boolean) {
             AppSettings.mixViewOpen.value = open
         }
+        override fun rerollNextMix() {
+            com.music.bitchord.playback.smart.MixVariantStore.rerollActivePair()
+        }
     }
 
     override fun cachedCanvas(song: Song): CanvasArtwork? = CanvasRepository.cached(song)

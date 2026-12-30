@@ -237,4 +237,5 @@
         <item quantity="other">%1$d件</item>
     </plurals>
     <string name="queue_sort_harmonic">Automix用に並べ替え</string>
+    <string name="automix_reroll_mix">Re-roll mix</string>
 </resources>

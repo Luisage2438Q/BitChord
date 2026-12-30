@@ -237,4 +237,5 @@
         <item quantity="other">%1$d รายการ</item>
     </plurals>
     <string name="queue_sort_harmonic">เรียงสำหรับ Automix</string>
+    <string name="automix_reroll_mix">Re-roll mix</string>
 </resources>

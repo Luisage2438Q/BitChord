@@ -68,6 +68,8 @@ data class MixPlanInput(
     val performanceMode: AutomixPerformanceMode = AutomixPerformanceMode.PERFORMANCE,
     /** User-selected Spotify-style transition preset (Auto, Fade, Overlap). */
     val preset: AutomixPreset = AutomixPreset.AUTO,
+    /** Manual re-roll offset so the user can request a different transition for this pair. */
+    val variant: Int = 0,
 )
 
 data class MixPlan(
@@ -401,6 +403,7 @@ object MixPlanner {
             barsAvailable = barsAvailable,
             outId = input.outId,
             inId = input.inId,
+            variant = input.variant,
         )
 
         var decision = input.seamReason?.let {
@@ -424,7 +427,7 @@ object MixPlanner {
                     val target = when {
                         facts.beatLocked && facts.barsAvailable >= MixStyles[MixStyleId.BASS_SWAP].minBars -> {
                             if (input.performanceMode.allowsFullDsp &&
-                                MixStrategy.pairHash(facts.outId, facts.inId) % 2L == 1L
+                                (MixStrategy.pairHash(facts.outId, facts.inId) + facts.variant) % 2L == 1L
                             ) {
                                 MixStyleId.FILTER_SWEEP
                             } else {

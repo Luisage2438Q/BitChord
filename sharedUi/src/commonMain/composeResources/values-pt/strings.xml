@@ -238,4 +238,5 @@
         <item quantity="other">%1$d itens</item>
     </plurals>
     <string name="queue_sort_harmonic">Ordenar para Automix</string>
+    <string name="automix_reroll_mix">Re-roll mix</string>
 </resources>

@@ -1306,6 +1306,19 @@ object AppSettings {
                     ?: com.music.bitchord.data.settings.AutomixPreset.AUTO.name,
             )
         }.getOrDefault(com.music.bitchord.data.settings.AutomixPreset.AUTO)
+        val savedTransitionRevision = prefs.getInt(KEY_AUTOMIX_TRANSITION_REVISION, 0)
+        if (savedTransitionRevision < com.music.bitchord.playback.smart.MixVariantStore.TRANSITION_REVISION) {
+            // Reset only transition decisions so pairs re-plan with all Automix 2.5 tools;
+            // BPM / Camelot key caches remain untouched.
+            com.music.bitchord.playback.smart.MixVariantStore.resetAll()
+            smartMixPreview.value = null
+            prefs.edit()
+                .putInt(
+                    KEY_AUTOMIX_TRANSITION_REVISION,
+                    com.music.bitchord.playback.smart.MixVariantStore.TRANSITION_REVISION,
+                )
+                .apply()
+        }
         val recommendedMode = AutomixPerformanceMode.recommendedForRamMb(deviceTotalRamMb)
         automixPerformanceMode.value = runCatching {
             AutomixPerformanceMode.valueOf(
@@ -2961,6 +2974,7 @@ object AppSettings {
     private const val KEY_AUTOMIX_SAME_ALBUM = "automix_same_album"
     private const val KEY_AUTOMIX_AUTO_REORDER_QUEUE = "automix_auto_reorder_queue"
     private const val KEY_AUTOMIX_PRESET = "automix_preset"
+    private const val KEY_AUTOMIX_TRANSITION_REVISION = "automix_transition_revision"
     private const val KEY_AUTOMIX_PERFORMANCE_MODE = "automix_performance_mode"
     private const val KEY_SKIP_SILENCE = "skip_silence"
     private const val KEY_OUTPUT_PCM_MODE = "output_pcm_mode"

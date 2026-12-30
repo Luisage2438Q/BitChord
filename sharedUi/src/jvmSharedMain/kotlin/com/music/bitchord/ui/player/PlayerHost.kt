@@ -369,6 +369,8 @@ interface PlayerSettingsSource {
     fun setKaraokeLevel(stem: KaraokeStem, value: Float)
     /** Whether the mix popup is up, so the host lays out [smartMixPreview] for it. */
     fun setMixViewOpen(open: Boolean)
+    /** Re-rolls the upcoming transition onto a different style without clearing BPM/key caches. */
+    fun rerollNextMix() = Unit
 }
 
 /** The player's name for the installed host's settings, read where AppSettings used to be. */

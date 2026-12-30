@@ -307,6 +307,7 @@
     <string name="mix_view_one_bar">1 takt</string>
     <string name="mix_view_seconds">%1$d s</string>
     <string name="mix_view_bpm">%1$d bpm</string>
+    <string name="automix_reroll_mix">Re-roll mix</string>
     <string name="automix_overview_unavailable">Ingen Automix-övergång på gång</string>
     <string name="queue_selected_count">%1$d markerade</string>
     <string name="queue_select_all">Markera alla</string>
