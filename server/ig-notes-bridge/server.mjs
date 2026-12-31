@@ -98,19 +98,56 @@ async function findDeviceId(accessToken, deviceName) {
   return (exact || devices.find((d) => d.is_active) || devices[0])?.id || null;
 }
 
+function primaryArtistOf(artist) {
+  return artist
+    .split(/\s*(?:,|&|\by\b|\bx\b|\bfeat\.?\b|\bft\.?\b|•)\s*/i)[0]
+    .trim();
+}
+
+function norm(str) {
+  return str
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function searchSpotify(accessToken, query, limit = 5) {
+  const q = encodeURIComponent(query.trim());
+  const resp = await fetch(
+    `https://api.spotify.com/v1/search?type=track&limit=${limit}&q=${q}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+  if (!resp.ok) return [];
+  const json = await resp.json();
+  return Array.isArray(json?.tracks?.items) ? json.tracks.items : [];
+}
+
 async function findTrack(accessToken, artist, title) {
   const key = `${artist}|${title}`.toLowerCase();
   if (trackUriCache.has(key)) return trackUriCache.get(key);
 
-  const q = encodeURIComponent(`${artist} ${title}`.trim());
-  const resp = await fetch(
-    `https://api.spotify.com/v1/search?type=track&limit=1&q=${q}`,
-    { headers: { Authorization: `Bearer ${accessToken}` } },
-  );
-  if (!resp.ok) return null;
-  const json = await resp.json();
-  const item = json?.tracks?.items?.[0];
-  const result = item?.uri ? { uri: item.uri, albumUri: item.album?.uri || null } : null;
+  const cleanTitle = title.replace(/\s*[\(\[]?(?:official\s*(?:video|audio|visualizer)|video\s*oficial|letra|lyrics)[\)\]]?/gi, "").trim();
+  const leadArtist = primaryArtistOf(artist);
+
+  let items = [];
+  if (leadArtist) {
+    items = await searchSpotify(accessToken, `track:"${cleanTitle}" artist:"${leadArtist}"`, 5);
+  }
+  if (items.length === 0) {
+    items = await searchSpotify(accessToken, `${cleanTitle} ${leadArtist || artist}`, 5);
+  }
+
+  const wantTitle = norm(cleanTitle);
+  const wantArtist = norm(leadArtist || artist);
+  const best =
+    items.find((it) => norm(it.name || "") === wantTitle && (!wantArtist || (it.artists || []).some((a) => norm(a.name || "").includes(wantArtist)))) ||
+    items.find((it) => norm(it.name || "").includes(wantTitle)) ||
+    items[0];
+
+  const result = best?.uri ? { uri: best.uri, albumUri: best.album?.uri || null, matchedName: best.name } : null;
   if (trackUriCache.size > 500) trackUriCache.clear();
   trackUriCache.set(key, result);
   return result;
