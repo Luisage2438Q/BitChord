@@ -7,12 +7,13 @@ const BRIDGE_TOKEN = process.env.BRIDGE_TOKEN || "";
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
 const DEFAULT_REFRESH_TOKEN = process.env.SPOTIFY_REFRESH_TOKEN || "";
 const DEFAULT_DEVICE_NAME = process.env.SPOTIFY_DEVICE_NAME || "BitGuapito Cloud";
+const DEFAULT_PLAYLIST_ID = (process.env.SPOTIFY_PLAYLIST_ID || "").trim();
 
 /**
  * Optional multi-user map via USERS_JSON env var:
  * {
- *   "token-user-1": { "refreshToken": "...", "deviceName": "BitGuapito User 1" },
- *   "token-user-2": { "refreshToken": "...", "deviceName": "BitGuapito User 2" }
+ *   "token-user-1": { "refreshToken": "...", "deviceName": "BitGuapito User 1", "playlistId": "..." },
+ *   "token-user-2": { "refreshToken": "...", "deviceName": "BitGuapito User 2", "playlistId": "..." }
  * }
  */
 let usersByToken = {};
@@ -45,12 +46,17 @@ function resolveUser(req) {
     return {
       refreshToken: usersByToken[bearer].refreshToken,
       deviceName: usersByToken[bearer].deviceName || DEFAULT_DEVICE_NAME,
+      playlistId: (usersByToken[bearer].playlistId || "").trim(),
     };
   }
 
   if (BRIDGE_TOKEN && bearer !== BRIDGE_TOKEN) return null;
   if (!DEFAULT_REFRESH_TOKEN) return null;
-  return { refreshToken: DEFAULT_REFRESH_TOKEN, deviceName: DEFAULT_DEVICE_NAME };
+  return {
+    refreshToken: DEFAULT_REFRESH_TOKEN,
+    deviceName: DEFAULT_DEVICE_NAME,
+    playlistId: DEFAULT_PLAYLIST_ID,
+  };
 }
 
 async function getAccessToken(refreshToken) {
@@ -242,16 +248,45 @@ const server = http.createServer(async (req, res) => {
     }
 
     const playUrl = `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(deviceId)}`;
-    const playPayload = track.albumUri
-      ? {
-          context_uri: track.albumUri,
-          offset: { uri: track.uri },
-          position_ms: Math.max(0, Number(body.positionMs || 0)),
-        }
-      : {
-          uris: [track.uri],
+    let playPayload;
+    if (user.playlistId) {
+      const cleanPlaylistId = user.playlistId
+        .replace(/^spotify:playlist:/i, "")
+        .replace(/^https?:\/\/open\.spotify\.com\/playlist\//i, "")
+        .split("?")[0]
+        .trim();
+      const replaceResp = await fetch(
+        `https://api.spotify.com/v1/playlists/${encodeURIComponent(cleanPlaylistId)}/tracks`,
+        {
+          method: "PUT",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ uris: [track.uri] }),
+        },
+      );
+      if (replaceResp.ok) {
+        playPayload = {
+          context_uri: `spotify:playlist:${cleanPlaylistId}`,
           position_ms: Math.max(0, Number(body.positionMs || 0)),
         };
+      } else {
+        console.warn(`[sync] playlist replace failed (${replaceResp.status}); falling back to album context`);
+      }
+    }
+    if (!playPayload) {
+      playPayload = track.albumUri
+        ? {
+            context_uri: track.albumUri,
+            offset: { uri: track.uri },
+            position_ms: Math.max(0, Number(body.positionMs || 0)),
+          }
+        : {
+            uris: [track.uri],
+            position_ms: Math.max(0, Number(body.positionMs || 0)),
+          };
+    }
 
     // Keep repeat=track so if librespot hits an audio_key error on Render it never skips to another album track.
     await fetch(`https://api.spotify.com/v1/me/player/repeat?state=track&device_id=${encodeURIComponent(deviceId)}`, {
