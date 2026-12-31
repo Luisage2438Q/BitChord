@@ -241,26 +241,41 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 503, { error: "No active Spotify Connect device (check librespot)" });
     }
 
-    const playPayload = track.albumUri
-      ? {
-          context_uri: track.albumUri,
-          offset: { uri: track.uri },
-          position_ms: Math.max(0, Number(body.positionMs || 0)),
-        }
-      : {
-          uris: [track.uri],
-          position_ms: Math.max(0, Number(body.positionMs || 0)),
-        };
-
     const playUrl = `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(deviceId)}`;
-    const playResp = await fetch(playUrl, {
+    const singleTrackBody = JSON.stringify({
+      uris: [track.uri],
+      position_ms: Math.max(0, Number(body.positionMs || 0)),
+    });
+
+    let playResp = await fetch(playUrl, {
       method: "PUT",
       headers: {
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify(playPayload),
+      body: singleTrackBody,
     });
+
+    if (playResp.status === 403) {
+      // Cold librespot needs playback transferred once before accepting a single-track uris payload.
+      await fetch("https://api.spotify.com/v1/me/player", {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ device_ids: [deviceId], play: false }),
+      });
+      await new Promise((r) => setTimeout(r, 300));
+      playResp = await fetch(playUrl, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: singleTrackBody,
+      });
+    }
 
     if (!playResp.ok && playResp.status !== 204) {
       const text = await playResp.text();
@@ -268,7 +283,7 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 502, { error: `Spotify play failed (${playResp.status})`, detail: text });
     }
 
-    console.log(`[sync] play 200 OK: ${artist} - ${title} (${track.uri})`);
+    console.log(`[sync] play 200 OK: ${artist} - ${title} -> ${track.matchedName || track.uri} (${track.uri})`);
     return sendJson(res, 200, { ok: true, action: "play", uri: track.uri });
   } catch (err) {
     console.error("[sync] 500 error:", err.message);
