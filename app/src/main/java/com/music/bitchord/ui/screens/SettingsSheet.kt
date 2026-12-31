@@ -2483,7 +2483,8 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.ig_bridge_section_header)) {
+        val adminModeEnabled by AppSettings.adminModeEnabled.collectAsStateWithLifecycle()
+        if (adminModeEnabled && shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.ig_bridge_section_header)) {
             val igEnabled by AppSettings.instagramNotesBridgeEnabled.collectAsStateWithLifecycle()
             val igServerUrl by AppSettings.instagramNotesBridgeServerUrl.collectAsStateWithLifecycle()
             val igToken by AppSettings.instagramNotesBridgeToken.collectAsStateWithLifecycle()
@@ -2590,13 +2591,116 @@ fun SettingsScreen(
         }
 
         if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.credits_section_header)) {
+            var creditTaps by remember { mutableStateOf(0) }
+            var showAdminDialog by rememberSaveable { mutableStateOf(false) }
             val creditsTitle = stringResource(R.string.app_full_edition_title)
             row(creditsTitle, "credits", "creditos", "developer", "luis", "proyectado", "bitguapito", "gilberto", "diego") {
                 SettingsRow(
                     icon = SfIcons.Info,
                     title = creditsTitle,
                     subtitle = stringResource(R.string.developer_credit_line),
-                    onClick = {},
+                    onClick = {
+                        creditTaps += 1
+                        if (creditTaps >= 5) {
+                            creditTaps = 0
+                            showAdminDialog = true
+                        }
+                    },
+                )
+            }
+            if (showAdminDialog) {
+                val savedUrl by AppSettings.instagramNotesBridgeServerUrl.collectAsStateWithLifecycle()
+                val savedAdminToken by AppSettings.adminToken.collectAsStateWithLifecycle()
+                var urlInput by rememberSaveable(savedUrl) { mutableStateOf(savedUrl) }
+                var tokenInput by rememberSaveable(savedAdminToken) { mutableStateOf(savedAdminToken) }
+                var statusMsg by remember { mutableStateOf<String?>(null) }
+                var checking by remember { mutableStateOf(false) }
+                val coroutineScope = rememberCoroutineScope()
+                val okLabel = stringResource(R.string.admin_mode_unlocked)
+                val failLabel = stringResource(R.string.admin_mode_invalid)
+
+                AlertDialog(
+                    onDismissRequest = { showAdminDialog = false },
+                    title = { Text(stringResource(R.string.admin_mode_title)) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = stringResource(R.string.admin_mode_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedTextField(
+                                value = urlInput,
+                                onValueChange = { urlInput = it },
+                                label = { Text(stringResource(R.string.ig_bridge_server_url)) },
+                                placeholder = { Text("https://tu-servicio.onrender.com") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = tokenInput,
+                                onValueChange = { tokenInput = it },
+                                label = { Text(stringResource(R.string.admin_mode_token_label)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            statusMsg?.let { msg ->
+                                Text(
+                                    text = msg,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = !checking && urlInput.isNotBlank() && tokenInput.isNotBlank(),
+                            onClick = {
+                                checking = true
+                                statusMsg = null
+                                coroutineScope.launch {
+                                    val result = com.music.bitchord.data.social.InstagramNotesBridge
+                                        .checkAdminStatus(urlInput, tokenInput)
+                                    result.fold(
+                                        onSuccess = { detail ->
+                                            AppSettings.setInstagramNotesBridgeConfig(
+                                                serverUrl = urlInput,
+                                                token = AppSettings.instagramNotesBridgeToken.value,
+                                            )
+                                            AppSettings.setAdminMode(enabled = true, token = tokenInput)
+                                            statusMsg = "$okLabel ($detail)"
+                                            showAdminDialog = false
+                                        },
+                                        onFailure = { err ->
+                                            statusMsg = "$failLabel: ${err.message.orEmpty()}"
+                                        },
+                                    )
+                                    checking = false
+                                }
+                            },
+                        ) {
+                            Text(stringResource(R.string.admin_mode_verify))
+                        }
+                    },
+                    dismissButton = {
+                        Row {
+                            if (adminModeEnabled) {
+                                TextButton(
+                                    onClick = {
+                                        AppSettings.setAdminMode(enabled = false, token = "")
+                                        AppSettings.setInstagramNotesBridgeEnabled(false)
+                                        showAdminDialog = false
+                                    },
+                                ) {
+                                    Text(stringResource(R.string.admin_mode_disable))
+                                }
+                            }
+                            TextButton(onClick = { showAdminDialog = false }) {
+                                Text(stringResource(R.string.cancel))
+                            }
+                        }
+                    },
                 )
             }
         }

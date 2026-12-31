@@ -1690,6 +1690,13 @@
     <string name="ig_bridge_test_button">Test connection</string>
     <string name="ig_bridge_test_ok">Connected</string>
     <string name="ig_bridge_test_fail">Connection failed</string>
+    <string name="admin_mode_title">Admin / Beta Mode</string>
+    <string name="admin_mode_subtitle">Validate your server ADMIN_TOKEN to unlock hidden experimental features like Instagram Notes Bridge.</string>
+    <string name="admin_mode_token_label">Admin token (ADMIN_TOKEN)</string>
+    <string name="admin_mode_verify">Verify &amp; Unlock</string>
+    <string name="admin_mode_disable">Disable</string>
+    <string name="admin_mode_unlocked">Admin mode enabled</string>
+    <string name="admin_mode_invalid">Invalid token or server unreachable</string>
     <string name="credits_section_header">Development credits</string>
     <string name="first_install_overview_title">Welcome to BitGuapito!</string>
     <string name="first_install_overview_body">**Spanish-first focused development** 🇲🇽\n\nEverything **BitGuapito** brings compared to original BitChord:\n- **Spanish-focused experience:** fixed Spanish artist/type tile labels and natural localization.\n- **BitNick-Her • Golden Tuning:** custom developer audio signature enabled by default with auto preamp and -0.3 dBFS soft limiter.\n- **Ultra-fast harmonic Automix:** BPM + Camelot queue sorting with batch metadata resolution up to 100 tracks.\n- **More responsive lyric glow:** tuned word-by-word bloom sensitivity.\n- **Smoother UI:** stable list keys and keyboard-safe welcome layout.</string>

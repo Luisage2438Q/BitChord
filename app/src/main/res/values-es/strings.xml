@@ -1786,6 +1786,13 @@
     <string name="ig_bridge_test_button">Probar conexión</string>
     <string name="ig_bridge_test_ok">Conectado</string>
     <string name="ig_bridge_test_fail">Error al conectar</string>
+    <string name="admin_mode_title">Modo Admin / Beta</string>
+    <string name="admin_mode_subtitle">Valida tu ADMIN_TOKEN contra tu servidor en Render para desbloquear funciones experimentales ocultas como el Puente de Notas de Instagram.</string>
+    <string name="admin_mode_token_label">Token de administrador (ADMIN_TOKEN)</string>
+    <string name="admin_mode_verify">Validar y activar</string>
+    <string name="admin_mode_disable">Desactivar</string>
+    <string name="admin_mode_unlocked">Modo Admin activado</string>
+    <string name="admin_mode_invalid">Token inválido o servidor sin respuesta</string>
     <string name="credits_section_header">Créditos de desarrollo</string>
     <string name="first_install_overview_title">¡Bienvenido a BitGuapito!</string>
     <string name="first_install_overview_body">**Enfoque principal en el idioma español** 🇲🇽\n\nTodo lo exclusivo que trae **BitGuapito** frente al BitChord original:\n- **Desarrollo enfocado en español:** corrección de etiquetas de artista/canción en mosaicos y textos adaptados naturalmente.\n- **BitNick-Her • Golden Tuning:** firma de audio propia activada por defecto con preamp automático y limitador suave a -0.3 dBFS.\n- **Automix inteligente ultrarrápido:** ordenamiento armónico (BPM + tonalidad Camelot) con consulta en lote para hasta 100 canciones.\n- **Letras con brillo más sensible:** resaltado palabra por palabra afinado para lucir más vivo al ritmo de la voz.\n- **Interfaz más fluida:** listas optimizadas y bienvenida estable con el teclado.</string>

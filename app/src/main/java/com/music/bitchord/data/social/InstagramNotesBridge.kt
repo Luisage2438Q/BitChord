@@ -45,6 +45,18 @@ object InstagramNotesBridge {
         }
     }
 
+    /** Normalizes and validates a user-supplied HTTP(S) base URL (without trailing slash or /sync). */
+    fun normalizeBaseUrl(raw: String): String? {
+        val normalized = normalizeUrl(raw) ?: return null
+        return normalized.trimEnd('/').removeSuffix("/sync").trimEnd('/')
+    }
+
+    /** Normalizes and validates the /sync webhook URL (accepts base URL or full /sync URL). */
+    fun normalizeSyncUrl(raw: String): String? {
+        val base = normalizeBaseUrl(raw) ?: return null
+        return "$base/sync"
+    }
+
     /** Sends the current track state to the configured bridge server in the background. */
     fun sendNowPlaying(
         song: Song,
@@ -53,7 +65,7 @@ object InstagramNotesBridge {
         isPlaying: Boolean,
     ) {
         if (!AppSettings.instagramNotesBridgeEnabled.value) return
-        val url = normalizeUrl(AppSettings.instagramNotesBridgeServerUrl.value) ?: return
+        val url = normalizeSyncUrl(AppSettings.instagramNotesBridgeServerUrl.value) ?: return
         val token = AppSettings.instagramNotesBridgeToken.value.trim()
         val signature = "${song.title}|${song.artist}|$isPlaying"
         if (signature == lastSignature) return
@@ -80,7 +92,7 @@ object InstagramNotesBridge {
 
     /** Sends a lightweight test ping so the user can verify their server URL from Settings. */
     suspend fun testConnection(rawUrl: String, rawToken: String): Result<Int> = withContext(Dispatchers.IO) {
-        val url = normalizeUrl(rawUrl)
+        val url = normalizeSyncUrl(rawUrl)
             ?: return@withContext Result.failure(IllegalArgumentException("URL inválida (usa http:// o https://)"))
         val payload = JSONObject().apply {
             put("source", "bitguapito")
@@ -88,6 +100,38 @@ object InstagramNotesBridge {
             put("timestampMs", System.currentTimeMillis())
         }
         postJson(url, rawToken.trim(), payload)
+    }
+
+    /**
+     * Validates an admin token against Render's `GET /admin/status` endpoint.
+     * Never hardcodes any password in the APK.
+     */
+    suspend fun checkAdminStatus(rawUrl: String, rawAdminToken: String): Result<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val base = normalizeBaseUrl(rawUrl)
+                ?: error("URL inválida (usa http:// o https://)")
+            val token = rawAdminToken.trim()
+            if (token.isEmpty()) error("Ingresa tu ADMIN_TOKEN")
+            val client = Http.client.newBuilder()
+                .connectTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .readTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .writeTimeout(TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .build()
+            val req = Request.Builder()
+                .url("$base/admin/status")
+                .header("Authorization", "Bearer $token")
+                .get()
+                .build()
+            client.newCall(req).execute().use { response ->
+                val text = response.body?.string().orEmpty()
+                if (!response.isSuccessful) error("HTTP ${response.code}")
+                val json = JSONObject(text)
+                val device = json.optString("deviceName", "BitGuapito Cloud")
+                val hasSpotify = json.optBoolean("hasSpotifyConfig", false)
+                val uptime = json.optInt("uptimeSec", 0)
+                if (hasSpotify) "$device · OK (${uptime}s)" else "$device · sin Spotify config (${uptime}s)"
+            }
+        }
     }
 
     private fun postJson(url: String, token: String, payload: JSONObject): Result<Int> = runCatching {

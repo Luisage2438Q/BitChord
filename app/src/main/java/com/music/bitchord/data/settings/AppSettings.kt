@@ -423,6 +423,9 @@ object AppSettings {
     val instagramNotesBridgeToken = MutableStateFlow("")
     /** Optional: include Spotify sp_dc Canvas cookie in Drive/local backups (show security warning). */
     val backupIncludeSpotifyCookie = MutableStateFlow(false)
+    /** Unlocked via 5 taps on the Credits row after validating ADMIN_TOKEN against the Render server. */
+    val adminModeEnabled = MutableStateFlow(false)
+    val adminToken = MutableStateFlow("")
 
     /**
      * Whether a source offering a Dolby Atmos rendition is allowed to serve it.
@@ -1352,6 +1355,8 @@ object AppSettings {
         instagramNotesBridgeServerUrl.value = prefs.getString(KEY_IG_NOTES_BRIDGE_URL, "").orEmpty()
         instagramNotesBridgeToken.value = prefs.getString(KEY_IG_NOTES_BRIDGE_TOKEN, "").orEmpty()
         backupIncludeSpotifyCookie.value = prefs.getBoolean(KEY_BACKUP_INCLUDE_SPOTIFY_COOKIE, false)
+        adminModeEnabled.value = prefs.getBoolean(KEY_ADMIN_MODE_ENABLED, false)
+        adminToken.value = prefs.getString(KEY_ADMIN_TOKEN, "").orEmpty()
         dolbyAtmos.value = prefs.getBoolean(KEY_DOLBY_ATMOS, true)
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
@@ -2483,6 +2488,16 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_BACKUP_INCLUDE_SPOTIFY_COOKIE, value).apply()
     }
 
+    fun setAdminMode(enabled: Boolean, token: String = adminToken.value) {
+        val cleanToken = token.trim()
+        adminModeEnabled.value = enabled
+        adminToken.value = cleanToken
+        prefs.edit()
+            .putBoolean(KEY_ADMIN_MODE_ENABLED, enabled)
+            .putString(KEY_ADMIN_TOKEN, cleanToken)
+            .apply()
+    }
+
     fun setLoudnessNormalization(value: Boolean) {
         loudnessNormalization.value = value
         prefs.edit().putBoolean(KEY_LOUDNESS_NORMALIZATION, value).apply()
@@ -2943,6 +2958,7 @@ object AppSettings {
         KEY_SPOTIFY_SPDC_TOKEN,
         KEY_PROXY_PASSWORD,
         KEY_IG_NOTES_BRIDGE_TOKEN,
+        KEY_ADMIN_TOKEN,
     )
 
     /**
@@ -3023,6 +3039,8 @@ object AppSettings {
     private const val KEY_IG_NOTES_BRIDGE_URL = "instagram_notes_bridge_url"
     private const val KEY_IG_NOTES_BRIDGE_TOKEN = "instagram_notes_bridge_token"
     private const val KEY_BACKUP_INCLUDE_SPOTIFY_COOKIE = "backup_include_spotify_cookie"
+    private const val KEY_ADMIN_MODE_ENABLED = "admin_mode_enabled"
+    private const val KEY_ADMIN_TOKEN = "admin_token"
     private const val KEY_DOLBY_ATMOS = "dolby_atmos"
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"
