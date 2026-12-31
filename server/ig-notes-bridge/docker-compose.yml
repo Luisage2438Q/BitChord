@@ -8,7 +8,7 @@ services:
       - .env
 
   librespot:
-    image: ghcr.io/librespot-org/librespot:latest
+    image: giof71/librespot:latest
     restart: unless-stopped
     command:
       - --name
