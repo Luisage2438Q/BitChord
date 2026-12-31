@@ -98,7 +98,7 @@ async function findDeviceId(accessToken, deviceName) {
   return (exact || devices.find((d) => d.is_active) || devices[0])?.id || null;
 }
 
-async function findTrackUri(accessToken, artist, title) {
+async function findTrack(accessToken, artist, title) {
   const key = `${artist}|${title}`.toLowerCase();
   if (trackUriCache.has(key)) return trackUriCache.get(key);
 
@@ -109,10 +109,11 @@ async function findTrackUri(accessToken, artist, title) {
   );
   if (!resp.ok) return null;
   const json = await resp.json();
-  const uri = json?.tracks?.items?.[0]?.uri || null;
+  const item = json?.tracks?.items?.[0];
+  const result = item?.uri ? { uri: item.uri, albumUri: item.album?.uri || null } : null;
   if (trackUriCache.size > 500) trackUriCache.clear();
-  trackUriCache.set(key, uri);
-  return uri;
+  trackUriCache.set(key, result);
+  return result;
 }
 
 async function readBody(req) {
@@ -191,8 +192,8 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 400, { error: "Missing title" });
     }
 
-    const uri = await findTrackUri(accessToken, artist, title);
-    if (!uri) {
+    const track = await findTrack(accessToken, artist, title);
+    if (!track) {
       console.log(`[sync] not_found: ${artist} - ${title}`);
       return sendJson(res, 200, { ok: true, action: "not_found" });
     }
@@ -203,6 +204,17 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 503, { error: "No active Spotify Connect device (check librespot)" });
     }
 
+    const playPayload = track.albumUri
+      ? {
+          context_uri: track.albumUri,
+          offset: { uri: track.uri },
+          position_ms: Math.max(0, Number(body.positionMs || 0)),
+        }
+      : {
+          uris: [track.uri],
+          position_ms: Math.max(0, Number(body.positionMs || 0)),
+        };
+
     const playUrl = `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(deviceId)}`;
     const playResp = await fetch(playUrl, {
       method: "PUT",
@@ -210,10 +222,7 @@ const server = http.createServer(async (req, res) => {
         Authorization: `Bearer ${accessToken}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        uris: [uri],
-        position_ms: Math.max(0, Number(body.positionMs || 0)),
-      }),
+      body: JSON.stringify(playPayload),
     });
 
     if (!playResp.ok && playResp.status !== 204) {
@@ -222,8 +231,8 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 502, { error: `Spotify play failed (${playResp.status})`, detail: text });
     }
 
-    console.log(`[sync] play 200 OK: ${artist} - ${title} (${uri})`);
-    return sendJson(res, 200, { ok: true, action: "play", uri });
+    console.log(`[sync] play 200 OK: ${artist} - ${title} (${track.uri})`);
+    return sendJson(res, 200, { ok: true, action: "play", uri: track.uri });
   } catch (err) {
     console.error("[sync] 500 error:", err.message);
     return sendJson(res, 500, { error: err.message });
