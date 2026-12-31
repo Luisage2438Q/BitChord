@@ -4,6 +4,7 @@ const PORT = Number(process.env.PORT || 8787);
 const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID || "";
 const CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET || "";
 const BRIDGE_TOKEN = process.env.BRIDGE_TOKEN || "";
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
 const DEFAULT_REFRESH_TOKEN = process.env.SPOTIFY_REFRESH_TOKEN || "";
 const DEFAULT_DEVICE_NAME = process.env.SPOTIFY_DEVICE_NAME || "BitGuapito Cloud";
 
@@ -124,6 +125,22 @@ async function readBody(req) {
 const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && req.url === "/health") {
     return sendJson(res, 200, { ok: true, service: "bitguapito-ig-notes-bridge" });
+  }
+
+  if (req.method === "GET" && req.url === "/admin/status") {
+    const auth = req.headers.authorization || "";
+    const bearer = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+    if (!ADMIN_TOKEN || bearer !== ADMIN_TOKEN) {
+      return sendJson(res, 401, { error: "Unauthorized" });
+    }
+    return sendJson(res, 200, {
+      ok: true,
+      role: "admin",
+      uptimeSec: Math.floor(process.uptime()),
+      deviceName: DEFAULT_DEVICE_NAME,
+      cachedTracks: trackUriCache.size,
+      hasSpotifyConfig: Boolean(CLIENT_ID && CLIENT_SECRET && (DEFAULT_REFRESH_TOKEN || Object.keys(usersByToken).length)),
+    });
   }
 
   if (req.method !== "POST" || !req.url?.startsWith("/sync")) {

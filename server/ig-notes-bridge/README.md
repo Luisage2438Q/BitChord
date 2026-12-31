@@ -43,6 +43,23 @@ docker compose up -d --build
 4. Toca **Probar conexión** (debe mostrar `Conectado (HTTP 200)`).
 5. Activa el switch.
 
+## 4. Desplegar en Render Free (sin PC encendida)
+1. En [Render](https://dashboard.render.com/), crea un **New → Web Service** (o **Blueprint** usando `server/ig-notes-bridge/render.yaml`).
+2. Conecta tu repo **`Luisage2438Q/BitGuapito`** y apunta el **Root Directory** a `server/ig-notes-bridge` (Runtime: **Docker**, Plan: **Free**).
+3. En **Environment**, agrega tus variables (nunca las subas al repo):
+   - `SPOTIFY_CLIENT_ID`
+   - `SPOTIFY_CLIENT_SECRET`
+   - `SPOTIFY_REFRESH_TOKEN`
+   - `BRIDGE_TOKEN` (un token largo inventado por ti)
+   - `ADMIN_TOKEN` (otro token distinto para validar `/admin/status` desde el panel Admin futuro)
+4. **Evitar que se duerma:** en [cron-job.org](https://cron-job.org/) o UptimeRobot, crea un ping `GET` cada **10 minutos** a:
+   ```text
+   https://TU-SERVICIO.onrender.com/health
+   ```
+5. En **BitGuapito**, usa `https://TU-SERVICIO.onrender.com/sync` + tu `BRIDGE_TOKEN` y toca **Probar conexión**.
+
+> **Nota:** en Render Free este contenedor deja listo el webhook y el endpoint `/admin/status`. Para que Spotify API reproduzca sin abrir la app en tu cel, hace falta un dispositivo Spotify Connect activo (`librespot` o tu teléfono/PC con Spotify abierto).
+
 ## Modo multi-usuario (opcional, para 2–5 compas)
 Define la variable `USERS_JSON` en `.env`:
 ```json
