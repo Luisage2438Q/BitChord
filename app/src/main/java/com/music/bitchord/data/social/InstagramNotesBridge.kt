@@ -76,7 +76,7 @@ object InstagramNotesBridge {
             put("event", "now_playing")
             put("title", song.title)
             put("artist", song.artist)
-            put("album", song.album ?: "")
+            put("album", song.albumName ?: "")
             put("durationMs", durationMs ?: 0L)
             put("positionMs", positionMs.coerceAtLeast(0L))
             put("isPlaying", isPlaying)
