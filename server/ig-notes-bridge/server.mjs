@@ -140,6 +140,7 @@ const server = http.createServer(async (req, res) => {
       deviceName: DEFAULT_DEVICE_NAME,
       cachedTracks: trackUriCache.size,
       hasSpotifyConfig: Boolean(CLIENT_ID && CLIENT_SECRET && (DEFAULT_REFRESH_TOKEN || Object.keys(usersByToken).length)),
+      librespotConfigured: Boolean(process.env.LIBRESPOT_CREDENTIALS_B64),
     });
   }
 
