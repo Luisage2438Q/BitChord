@@ -149,6 +149,7 @@ const server = http.createServer(async (req, res) => {
 
   const user = resolveUser(req);
   if (!user) {
+    console.warn("[sync] 401 unauthorized or missing refresh token");
     return sendJson(res, 401, { error: "Unauthorized or missing refresh token" });
   }
 
@@ -156,14 +157,17 @@ const server = http.createServer(async (req, res) => {
   try {
     body = await readBody(req);
   } catch {
+    console.warn("[sync] 400 invalid JSON");
     return sendJson(res, 400, { error: "Invalid JSON" });
   }
 
   if (body.event === "ping") {
+    console.log("[sync] ping -> 200 OK");
     return sendJson(res, 200, { ok: true, pong: true });
   }
 
   if (body.event !== "now_playing") {
+    console.log(`[sync] ignored event=${body.event}`);
     return sendJson(res, 200, { ok: true, ignored: true });
   }
 
@@ -171,22 +175,30 @@ const server = http.createServer(async (req, res) => {
     const accessToken = await getAccessToken(user.refreshToken);
 
     if (!body.isPlaying) {
-      await fetch("https://api.spotify.com/v1/me/player/pause", {
+      const pauseResp = await fetch("https://api.spotify.com/v1/me/player/pause", {
         method: "PUT",
         headers: { Authorization: `Bearer ${accessToken}` },
       });
+      console.log(`[sync] pause -> spotify status=${pauseResp.status}`);
       return sendJson(res, 200, { ok: true, action: "pause" });
     }
 
     const title = String(body.title || "").trim();
     const artist = String(body.artist || "").trim();
-    if (!title) return sendJson(res, 400, { error: "Missing title" });
+    if (!title) {
+      console.warn("[sync] 400 missing title");
+      return sendJson(res, 400, { error: "Missing title" });
+    }
 
     const uri = await findTrackUri(accessToken, artist, title);
-    if (!uri) return sendJson(res, 200, { ok: true, action: "not_found" });
+    if (!uri) {
+      console.log(`[sync] not_found: ${artist} - ${title}`);
+      return sendJson(res, 200, { ok: true, action: "not_found" });
+    }
 
     const deviceId = await findDeviceId(accessToken, user.deviceName);
     if (!deviceId) {
+      console.warn(`[sync] 503 no active Spotify Connect device (wanted="${user.deviceName}") for ${artist} - ${title}`);
       return sendJson(res, 503, { error: "No active Spotify Connect device (check librespot)" });
     }
 
@@ -205,12 +217,14 @@ const server = http.createServer(async (req, res) => {
 
     if (!playResp.ok && playResp.status !== 204) {
       const text = await playResp.text();
+      console.error(`[sync] 502 spotify play failed (${playResp.status}) for ${artist} - ${title}: ${text}`);
       return sendJson(res, 502, { error: `Spotify play failed (${playResp.status})`, detail: text });
     }
 
+    console.log(`[sync] play 200 OK: ${artist} - ${title} (${uri})`);
     return sendJson(res, 200, { ok: true, action: "play", uri });
   } catch (err) {
-    console.error(err);
+    console.error("[sync] 500 error:", err.message);
     return sendJson(res, 500, { error: err.message });
   }
 });
