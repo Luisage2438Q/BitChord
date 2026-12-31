@@ -155,6 +155,8 @@
     <string name="replay">Replay</string>
     <string name="replay_subtitle">Vos meilleures chansons, artistes, albums et genres</string>
     <string name="work_out_genres">Déterminer les genres</string>
+    <string name="backup_include_spotify_cookie">Include Spotify cookie (sp_dc) in backup</string>
+    <string name="backup_include_spotify_cookie_warning">Warning: do NOT share your local backup file if enabled — it contains your Spotify session.</string>
     <string name="export_data">Exporter les données</string>
     <string name="export_data_subtitle">Paramètres et historique d\'écoute, en un fichier JSON</string>
     <string name="import_data">Importer des données</string>
@@ -892,13 +894,15 @@
 
 
     <string name="automix_preset">Transition preset</string>
-    <string name="automix_preset_subtitle">Choose how Automix blends tracks: Auto, Fade, or Overlap.</string>
+    <string name="automix_preset_subtitle">Choose how Automix blends tracks: Auto, Fade, Overlap, or Club / Full FX.</string>
     <string name="automix_preset_auto">Auto</string>
     <string name="automix_preset_auto_subtitle">Picks the best transition automatically for each pair of songs.</string>
     <string name="automix_preset_fade">Fade</string>
     <string name="automix_preset_fade_subtitle">Clean volume fade between tracks with no heavy DJ effects.</string>
     <string name="automix_preset_overlap">Overlap</string>
     <string name="automix_preset_overlap_subtitle">Longer 16-bar beat-locked blends with bass swap and mid vocal ducking.</string>
+    <string name="automix_preset_club">Club / Full FX</string>
+    <string name="automix_preset_club_subtitle">Combines HP/LP sweeps, 3-band EQ, MID vocal ducking, and reverb/echo tail across 16 bars.</string>
     <string name="automix_performance">Performance d\'Automix</string>
 
     <string name="automix_performance_subtitle">Définit la quantité de CPU allouée à l\'analyse en arrière-plan</string>
@@ -1802,11 +1806,20 @@
     <string name="pipeline_golden_tuning_auto">Auto</string>
     <string name="app_full_edition_title">BitGuapito: El Gilberto es un Guapito y el Diego es Chico Fiel</string>
     <string name="developer_credit_line">Desarrollada por Luis Castañeda (Alias \"El Proyectado\")</string>
+    <string name="ig_bridge_section_header">Experimental</string>
+    <string name="ig_bridge_title">Instagram Notes Bridge</string>
+    <string name="ig_bridge_subtitle">Send now-playing tracks to a custom server</string>
+    <string name="ig_bridge_dialog_description">Experimental webhook that sends the playing song to your own PC or cloud server (e.g. to mirror into Spotify API for Instagram Notes). Fails silently if unreachable.</string>
+    <string name="ig_bridge_server_url">Server URL (http/https)</string>
+    <string name="ig_bridge_token">Bearer token (optional)</string>
+    <string name="ig_bridge_test_button">Test connection</string>
+    <string name="ig_bridge_test_ok">Connected</string>
+    <string name="ig_bridge_test_fail">Connection failed</string>
     <string name="credits_section_header">Development credits</string>
     <string name="first_install_overview_title">Welcome to BitGuapito!</string>
     <string name="first_install_overview_body">**Spanish-first focused development** 🇲🇽\n\nEverything **BitGuapito** brings compared to original BitChord:\n- **Spanish-focused experience:** fixed Spanish artist/type tile labels and natural localization.\n- **BitNick-Her • Golden Tuning:** custom developer audio signature enabled by default with auto preamp and -0.3 dBFS soft limiter.\n- **Ultra-fast harmonic Automix:** BPM + Camelot queue sorting with batch metadata resolution up to 100 tracks.\n- **More responsive lyric glow:** tuned word-by-word bloom sensitivity.\n- **Smoother UI:** stable list keys and keyboard-safe welcome layout.</string>
     <string name="post_update_whats_new_title">What\'s new in BitGuapito %1$s</string>
-    <string name="post_update_whats_new_body">**What\'s new in BitGuapito v1.16.1:**\n\n- **Automatic transition reset:** resets previous transition picks (keeping your BPM &amp; Camelot key cache intact) so every pair uses all Automix 2.5 tools.\n- **Manual Re-roll mix button:** added a **Re-roll mix** button inside **Automix overview** to try a different transition style on demand.\n\n**Included from BitGuapito v1.16 (Automix 2.5):**\n\n- **Transition presets:** choose **Auto**, **Fade**, or **Overlap** (up to 16 beat-locked bars) in Settings.\n- **Vocal-pocket MID ducking:** smoother 3-band EQ cuts during blends so vocals don\'t clash in headphones.\n- **Warmer reverb-out tail:** diffused multi-tap echo/loop tail with zero extra memory allocation.\n- **ReplayGain for local FLAC + safe boost:** reads `REPLAYGAIN_TRACK_GAIN` and adds a limiter-protected +6 dB boost option.\n- **In-app updater:** now checks `Luisage2438Q/BitGuapito` directly and updates in place with the fixed signature.</string>
+    <string name="post_update_whats_new_body">**What\'s new in BitGuapito v1.16.2:**\n\n- **Monochromatic default icon:** BitGuapito now ships with the monochrome launcher icon by default.\n- **Automatic migration bridge:** prepares your settings, Replay history, and sessions (`signature`-protected `ContentProvider`) so the upcoming new-package version can migrate everything automatically.\n- **Important:** when the new version arrives, install it **first without uninstalling this one** so your data transfers automatically. **After migrating, please uninstall this previous version because it will become obsolete.**\n\n**Included from BitGuapito v1.16.1 / v1.16 (Automix 2.5):**\n\n- **Automatic transition reset** (keeping your BPM &amp; Camelot keys intact) and **Re-roll mix** button in **Automix overview**.\n- **Transition presets** (`Auto`, `Fade`, `Overlap`), **MID vocal ducking**, **warmer reverb-out tail**, **FLAC ReplayGain + safe boost**, and **In-App updater**.</string>
     <string name="whats_new_continue_button">Let\'s go!</string>
     <string name="automix_auto_reorder_queue">Auto-sort queue</string>
     <string name="automix_auto_reorder_queue_subtitle">Harmonically sorts upcoming tracks by BPM and key when a queue starts (preserves albums)</string>

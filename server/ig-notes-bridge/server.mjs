@@ -1,0 +1,203 @@
+import http from "node:http";
+
+const PORT = Number(process.env.PORT || 8787);
+const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID || "";
+const CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET || "";
+const BRIDGE_TOKEN = process.env.BRIDGE_TOKEN || "";
+const DEFAULT_REFRESH_TOKEN = process.env.SPOTIFY_REFRESH_TOKEN || "";
+const DEFAULT_DEVICE_NAME = process.env.SPOTIFY_DEVICE_NAME || "BitGuapito Cloud";
+
+/**
+ * Optional multi-user map via USERS_JSON env var:
+ * {
+ *   "token-user-1": { "refreshToken": "...", "deviceName": "BitGuapito User 1" },
+ *   "token-user-2": { "refreshToken": "...", "deviceName": "BitGuapito User 2" }
+ * }
+ */
+let usersByToken = {};
+if (process.env.USERS_JSON) {
+  try {
+    usersByToken = JSON.parse(process.env.USERS_JSON);
+  } catch (err) {
+    console.error("Invalid USERS_JSON:", err.message);
+  }
+}
+
+const tokenCache = new Map(); // refreshToken -> { accessToken, expiresAt }
+const trackUriCache = new Map(); // "artist|title" -> uri | null
+
+function sendJson(res, status, body) {
+  const data = JSON.stringify(body);
+  res.writeHead(status, {
+    "Content-Type": "application/json; charset=utf-8",
+    "Content-Length": Buffer.byteLength(data),
+  });
+  res.end(data);
+}
+
+function resolveUser(req) {
+  const auth = req.headers.authorization || "";
+  const bearer = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
+
+  if (Object.keys(usersByToken).length > 0) {
+    if (!bearer || !usersByToken[bearer]) return null;
+    return {
+      refreshToken: usersByToken[bearer].refreshToken,
+      deviceName: usersByToken[bearer].deviceName || DEFAULT_DEVICE_NAME,
+    };
+  }
+
+  if (BRIDGE_TOKEN && bearer !== BRIDGE_TOKEN) return null;
+  if (!DEFAULT_REFRESH_TOKEN) return null;
+  return { refreshToken: DEFAULT_REFRESH_TOKEN, deviceName: DEFAULT_DEVICE_NAME };
+}
+
+async function getAccessToken(refreshToken) {
+  const cached = tokenCache.get(refreshToken);
+  if (cached && cached.expiresAt > Date.now() + 30_000) {
+    return cached.accessToken;
+  }
+
+  const basic = Buffer.from(`${CLIENT_ID}:${CLIENT_SECRET}`).toString("base64");
+  const resp = await fetch("https://accounts.spotify.com/api/token", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${basic}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({
+      grant_type: "refresh_token",
+      refresh_token: refreshToken,
+    }),
+  });
+
+  if (!resp.ok) {
+    const text = await resp.text();
+    throw new Error(`Spotify token refresh failed (${resp.status}): ${text}`);
+  }
+
+  const json = await resp.json();
+  tokenCache.set(refreshToken, {
+    accessToken: json.access_token,
+    expiresAt: Date.now() + json.expires_in * 1000,
+  });
+  return json.access_token;
+}
+
+async function findDeviceId(accessToken, deviceName) {
+  const resp = await fetch("https://api.spotify.com/v1/me/player/devices", {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!resp.ok) return null;
+  const json = await resp.json();
+  const devices = Array.isArray(json.devices) ? json.devices : [];
+  const exact = devices.find(
+    (d) => d.name && d.name.toLowerCase() === deviceName.toLowerCase(),
+  );
+  return (exact || devices.find((d) => d.is_active) || devices[0])?.id || null;
+}
+
+async function findTrackUri(accessToken, artist, title) {
+  const key = `${artist}|${title}`.toLowerCase();
+  if (trackUriCache.has(key)) return trackUriCache.get(key);
+
+  const q = encodeURIComponent(`${artist} ${title}`.trim());
+  const resp = await fetch(
+    `https://api.spotify.com/v1/search?type=track&limit=1&q=${q}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  );
+  if (!resp.ok) return null;
+  const json = await resp.json();
+  const uri = json?.tracks?.items?.[0]?.uri || null;
+  if (trackUriCache.size > 500) trackUriCache.clear();
+  trackUriCache.set(key, uri);
+  return uri;
+}
+
+async function readBody(req) {
+  const chunks = [];
+  for await (const chunk of req) chunks.push(chunk);
+  if (chunks.length === 0) return {};
+  return JSON.parse(Buffer.concat(chunks).toString("utf-8"));
+}
+
+const server = http.createServer(async (req, res) => {
+  if (req.method === "GET" && req.url === "/health") {
+    return sendJson(res, 200, { ok: true, service: "bitguapito-ig-notes-bridge" });
+  }
+
+  if (req.method !== "POST" || !req.url?.startsWith("/sync")) {
+    return sendJson(res, 404, { error: "Not found" });
+  }
+
+  const user = resolveUser(req);
+  if (!user) {
+    return sendJson(res, 401, { error: "Unauthorized or missing refresh token" });
+  }
+
+  let body;
+  try {
+    body = await readBody(req);
+  } catch {
+    return sendJson(res, 400, { error: "Invalid JSON" });
+  }
+
+  if (body.event === "ping") {
+    return sendJson(res, 200, { ok: true, pong: true });
+  }
+
+  if (body.event !== "now_playing") {
+    return sendJson(res, 200, { ok: true, ignored: true });
+  }
+
+  try {
+    const accessToken = await getAccessToken(user.refreshToken);
+
+    if (!body.isPlaying) {
+      await fetch("https://api.spotify.com/v1/me/player/pause", {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      return sendJson(res, 200, { ok: true, action: "pause" });
+    }
+
+    const title = String(body.title || "").trim();
+    const artist = String(body.artist || "").trim();
+    if (!title) return sendJson(res, 400, { error: "Missing title" });
+
+    const uri = await findTrackUri(accessToken, artist, title);
+    if (!uri) return sendJson(res, 200, { ok: true, action: "not_found" });
+
+    const deviceId = await findDeviceId(accessToken, user.deviceName);
+    if (!deviceId) {
+      return sendJson(res, 503, { error: "No active Spotify Connect device (check librespot)" });
+    }
+
+    const playUrl = `https://api.spotify.com/v1/me/player/play?device_id=${encodeURIComponent(deviceId)}`;
+    const playResp = await fetch(playUrl, {
+      method: "PUT",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        uris: [uri],
+        position_ms: Math.max(0, Number(body.positionMs || 0)),
+      }),
+    });
+
+    if (!playResp.ok && playResp.status !== 204) {
+      const text = await playResp.text();
+      return sendJson(res, 502, { error: `Spotify play failed (${playResp.status})`, detail: text });
+    }
+
+    return sendJson(res, 200, { ok: true, action: "play", uri });
+  } catch (err) {
+    console.error(err);
+    return sendJson(res, 500, { error: err.message });
+  }
+});
+
+server.listen(PORT, () => {
+  console.log(`BitGuapito IG Notes Bridge listening on :${PORT}`);
+});

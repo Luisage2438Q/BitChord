@@ -2164,6 +2164,22 @@ fun SettingsScreen(
                     onClick = { AppSettings.setReplayGenres(!replayGenres) },
                 )
             }
+            val backupCookie by AppSettings.backupIncludeSpotifyCookie.collectAsStateWithLifecycle()
+            val backupCookieTitle = stringResource(R.string.backup_include_spotify_cookie)
+            row(backupCookieTitle, "backup", "spotify", "cookie", "sp_dc", "warning", "security") {
+                SettingsRow(
+                    icon = SfIcons.Lock,
+                    title = backupCookieTitle,
+                    subtitle = stringResource(R.string.backup_include_spotify_cookie_warning),
+                    trailing = {
+                        IosSwitch(
+                            checked = backupCookie,
+                            onCheckedChange = AppSettings::setBackupIncludeSpotifyCookie,
+                        )
+                    },
+                    onClick = { AppSettings.setBackupIncludeSpotifyCookie(!backupCookie) },
+                )
+            }
             val exportDataTitle = stringResource(R.string.export_data)
             row(exportDataTitle, "backup") {
                 SettingsRow(
@@ -2467,6 +2483,112 @@ fun SettingsScreen(
             }
         }
 
+        if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.ig_bridge_section_header)) {
+            val igEnabled by AppSettings.instagramNotesBridgeEnabled.collectAsStateWithLifecycle()
+            val igServerUrl by AppSettings.instagramNotesBridgeServerUrl.collectAsStateWithLifecycle()
+            val igToken by AppSettings.instagramNotesBridgeToken.collectAsStateWithLifecycle()
+            var showIgDialog by rememberSaveable { mutableStateOf(false) }
+
+            val igTitle = stringResource(R.string.ig_bridge_title)
+            row(igTitle, "instagram", "notes", "notas", "spotify", "bridge", "puente", "server", "servidor", "experimental") {
+                SettingsRow(
+                    icon = SfIcons.Share,
+                    title = igTitle,
+                    subtitle = if (igServerUrl.isNotBlank()) {
+                        igServerUrl
+                    } else {
+                        stringResource(R.string.ig_bridge_subtitle)
+                    },
+                    trailing = {
+                        IosSwitch(
+                            checked = igEnabled,
+                            onCheckedChange = AppSettings::setInstagramNotesBridgeEnabled,
+                        )
+                    },
+                    onClick = { showIgDialog = true },
+                )
+            }
+
+            if (showIgDialog) {
+                var urlInput by rememberSaveable(igServerUrl) { mutableStateOf(igServerUrl) }
+                var tokenInput by rememberSaveable(igToken) { mutableStateOf(igToken) }
+                var testStatus by remember { mutableStateOf<String?>(null) }
+                var testing by remember { mutableStateOf(false) }
+                val coroutineScope = rememberCoroutineScope()
+                val okText = stringResource(R.string.ig_bridge_test_ok)
+                val failText = stringResource(R.string.ig_bridge_test_fail)
+
+                AlertDialog(
+                    onDismissRequest = { showIgDialog = false },
+                    title = { Text(stringResource(R.string.ig_bridge_title)) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                text = stringResource(R.string.ig_bridge_dialog_description),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedTextField(
+                                value = urlInput,
+                                onValueChange = { urlInput = it },
+                                label = { Text(stringResource(R.string.ig_bridge_server_url)) },
+                                placeholder = { Text("http://192.168.1.10:8787/sync") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            OutlinedTextField(
+                                value = tokenInput,
+                                onValueChange = { tokenInput = it },
+                                label = { Text(stringResource(R.string.ig_bridge_token)) },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            TextButton(
+                                enabled = !testing && urlInput.isNotBlank(),
+                                onClick = {
+                                    testing = true
+                                    testStatus = null
+                                    coroutineScope.launch {
+                                        val result = com.music.bitchord.data.social.InstagramNotesBridge
+                                            .testConnection(urlInput, tokenInput)
+                                        testStatus = result.fold(
+                                            onSuccess = { code -> "$okText (HTTP $code)" },
+                                            onFailure = { err -> "$failText: ${err.message.orEmpty()}" },
+                                        )
+                                        testing = false
+                                    }
+                                },
+                            ) {
+                                Text(stringResource(R.string.ig_bridge_test_button))
+                            }
+                            testStatus?.let { status ->
+                                Text(
+                                    text = status,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                AppSettings.setInstagramNotesBridgeConfig(urlInput, tokenInput)
+                                showIgDialog = false
+                            },
+                        ) {
+                            Text(stringResource(R.string.save))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { showIgDialog = false }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    },
+                )
+            }
+        }
+
         if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.credits_section_header)) {
             val creditsTitle = stringResource(R.string.app_full_edition_title)
             row(creditsTitle, "credits", "creditos", "developer", "luis", "proyectado", "bitguapito", "gilberto", "diego") {
@@ -2765,6 +2887,7 @@ private fun AutomixPreset.localizedLabel(): String = stringResource(
         AutomixPreset.AUTO -> R.string.automix_preset_auto
         AutomixPreset.FADE -> R.string.automix_preset_fade
         AutomixPreset.OVERLAP -> R.string.automix_preset_overlap
+        AutomixPreset.CLUB -> R.string.automix_preset_club
     },
 )
 
@@ -3651,6 +3774,7 @@ fun SettingsChoicePage(
                                 AutomixPreset.AUTO -> R.string.automix_preset_auto_subtitle
                                 AutomixPreset.FADE -> R.string.automix_preset_fade_subtitle
                                 AutomixPreset.OVERLAP -> R.string.automix_preset_overlap_subtitle
+                                AutomixPreset.CLUB -> R.string.automix_preset_club_subtitle
                             },
                         )
                     },

@@ -445,6 +445,21 @@ object MixPlanner {
                         )
                     }
                 }
+                AutomixPreset.CLUB -> {
+                    val target = when {
+                        facts.beatLocked && facts.barsAvailable >= MixStyles[MixStyleId.FULL_FX].minBars &&
+                            input.performanceMode.allowsFullDsp -> MixStyleId.FULL_FX
+                        facts.outGrid && facts.barsAvailable >= MixStyles[MixStyleId.FILTER_HANDOVER].minBars &&
+                            input.performanceMode.allowsFullDsp -> MixStyleId.FILTER_HANDOVER
+                        else -> MixStyleId.CROSSFADE
+                    }
+                    if (decision.style.id != target) {
+                        decision = decision.copy(
+                            style = MixStyles[target],
+                            substitute = "preset-club ${decision.style.id.id} → ${target.id}",
+                        )
+                    }
+                }
             }
         }
 

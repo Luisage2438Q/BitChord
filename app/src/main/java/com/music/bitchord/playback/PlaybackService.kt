@@ -1330,6 +1330,21 @@ class PlaybackService : MediaLibraryService() {
                 }
                 submitListenBrainzPlayingNow(song, exoPlayer.currentPosition, durationMs)
                 submitResonancePlayingNow(song, exoPlayer.currentPosition, durationMs)
+                com.music.bitchord.data.social.InstagramNotesBridge.sendNowPlaying(
+                    song = song,
+                    positionMs = exoPlayer.currentPosition,
+                    durationMs = durationMs,
+                    isPlaying = true,
+                )
+            } else {
+                listenBrainzSong?.let { pausedSong ->
+                    com.music.bitchord.data.social.InstagramNotesBridge.sendNowPlaying(
+                        song = pausedSong,
+                        positionMs = exoPlayer.currentPosition,
+                        durationMs = listenBrainzDurationMs,
+                        isPlaying = false,
+                    )
+                }
             }
 
             // Discord: a pause has to clear the presence, not just stop
@@ -5432,6 +5447,12 @@ class PlaybackService : MediaLibraryService() {
         if (newSong != null && exoPlayer.isPlaying) {
             submitListenBrainzPlayingNow(newSong, 0L, durationMs)
             submitResonancePlayingNow(newSong, 0L, durationMs)
+            com.music.bitchord.data.social.InstagramNotesBridge.sendNowPlaying(
+                song = newSong,
+                positionMs = 0L,
+                durationMs = durationMs,
+                isPlaying = true,
+            )
         }
 
         // The renderer is still configured for the track that just ended at

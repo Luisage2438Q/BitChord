@@ -75,6 +75,11 @@
         <provider android:authorities="androidx.car.app.connection" />
     </queries>
 
+    <!-- Signature-only permission allowing the new-package BitGuapito build to migrate data automatically. -->
+    <permission
+        android:name="com.dev.bitchord.permission.MIGRATE_DATA"
+        android:protectionLevel="signature" />
+
     <application
         android:name=".BitChordApplication"
         android:allowBackup="true"
@@ -82,10 +87,10 @@
         android:usesCleartextTraffic="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher"
+        android:icon="@mipmap/ic_monochrome"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
-        android:roundIcon="@mipmap/ic_launcher_round"
+        android:roundIcon="@mipmap/ic_monochrome"
         android:supportsRtl="true"
         android:theme="@style/Theme.BitChord"
         tools:targetApi="34">
@@ -318,8 +323,8 @@
             android:name=".LauncherDefault"
             android:enabled="true"
             android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:roundIcon="@mipmap/ic_launcher"
+            android:icon="@mipmap/ic_monochrome"
+            android:roundIcon="@mipmap/ic_monochrome"
             android:label="@string/app_name"
             android:targetActivity=".MainActivity">
             <intent-filter>
@@ -815,6 +820,13 @@
             android:name=".playback.CarArtworkProvider"
             android:authorities="${applicationId}.carart"
             android:exported="true" />
+
+        <!-- Signature-protected migration bridge for the upcoming new-package BitGuapito build. -->
+        <provider
+            android:name=".data.backup.LegacyMigrationProvider"
+            android:authorities="com.dev.bitchord.migration"
+            android:exported="true"
+            android:readPermission="com.dev.bitchord.permission.MIGRATE_DATA" />
 
         <!-- Where the Cast framework asks how this app wants to cast. -->
         <meta-data
