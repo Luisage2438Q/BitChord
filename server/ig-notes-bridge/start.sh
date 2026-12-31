@@ -26,6 +26,7 @@ if command -v librespot >/dev/null 2>&1 && [ -s "$CRED_FILE" ]; then
         --cache "$DATA_DIR" \
         --system-cache "$DATA_DIR" \
         --disable-audio-cache \
+        --disable-discovery \
         --initial-volume 0 \
         --bitrate 96 \
         || echo "[librespot] exited ($?), restarting in 5s..."
