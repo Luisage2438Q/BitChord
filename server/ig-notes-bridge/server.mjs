@@ -1,12 +1,12 @@
 import http from "node:http";
 
 const PORT = Number(process.env.PORT || 8787);
-const CLIENT_ID = process.env.SPOTIFY_CLIENT_ID || "";
-const CLIENT_SECRET = process.env.SPOTIFY_CLIENT_SECRET || "";
-const BRIDGE_TOKEN = process.env.BRIDGE_TOKEN || "";
-const ADMIN_TOKEN = process.env.ADMIN_TOKEN || "";
-const DEFAULT_REFRESH_TOKEN = process.env.SPOTIFY_REFRESH_TOKEN || "";
-const DEFAULT_DEVICE_NAME = process.env.SPOTIFY_DEVICE_NAME || "BitGuapito Cloud";
+const CLIENT_ID = (process.env.SPOTIFY_CLIENT_ID || "").trim();
+const CLIENT_SECRET = (process.env.SPOTIFY_CLIENT_SECRET || "").trim();
+const BRIDGE_TOKEN = (process.env.BRIDGE_TOKEN || "").trim();
+const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || "").trim();
+const DEFAULT_REFRESH_TOKEN = (process.env.SPOTIFY_REFRESH_TOKEN || "").trim();
+const DEFAULT_DEVICE_NAME = (process.env.SPOTIFY_DEVICE_NAME || "BitGuapito Cloud").trim();
 const DEFAULT_PLAYLIST_ID = (process.env.SPOTIFY_PLAYLIST_ID || "").trim();
 
 /**
@@ -42,7 +42,10 @@ function resolveUser(req) {
   const bearer = auth.startsWith("Bearer ") ? auth.slice(7).trim() : "";
 
   if (Object.keys(usersByToken).length > 0) {
-    if (!bearer || !usersByToken[bearer]) return null;
+    if (!bearer || !usersByToken[bearer]) {
+      console.warn("[sync] 401 reason=unknown_user_token");
+      return null;
+    }
     return {
       refreshToken: usersByToken[bearer].refreshToken,
       deviceName: usersByToken[bearer].deviceName || DEFAULT_DEVICE_NAME,
@@ -50,8 +53,14 @@ function resolveUser(req) {
     };
   }
 
-  if (BRIDGE_TOKEN && bearer !== BRIDGE_TOKEN) return null;
-  if (!DEFAULT_REFRESH_TOKEN) return null;
+  if (BRIDGE_TOKEN && bearer !== BRIDGE_TOKEN) {
+    console.warn(`[sync] 401 reason=${bearer ? "bridge_token_mismatch" : "missing_bearer_header"}`);
+    return null;
+  }
+  if (!DEFAULT_REFRESH_TOKEN) {
+    console.warn("[sync] 401 reason=missing_SPOTIFY_REFRESH_TOKEN");
+    return null;
+  }
   return {
     refreshToken: DEFAULT_REFRESH_TOKEN,
     deviceName: DEFAULT_DEVICE_NAME,
