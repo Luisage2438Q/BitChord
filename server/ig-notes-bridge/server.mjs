@@ -264,8 +264,8 @@ const server = http.createServer(async (req, res) => {
         .replace(/^https?:\/\/open\.spotify\.com\/playlist\//i, "")
         .split("?")[0]
         .trim();
-      const replaceResp = await fetch(
-        `https://api.spotify.com/v1/playlists/${encodeURIComponent(cleanPlaylistId)}/tracks`,
+      let replaceResp = await fetch(
+        `https://api.spotify.com/v1/playlists/${encodeURIComponent(cleanPlaylistId)}/items`,
         {
           method: "PUT",
           headers: {
@@ -275,13 +275,27 @@ const server = http.createServer(async (req, res) => {
           body: JSON.stringify({ uris: [track.uri] }),
         },
       );
+      if (replaceResp.status === 404) {
+        replaceResp = await fetch(
+          `https://api.spotify.com/v1/playlists/${encodeURIComponent(cleanPlaylistId)}/tracks`,
+          {
+            method: "PUT",
+            headers: {
+              Authorization: `Bearer ${accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ uris: [track.uri] }),
+          },
+        );
+      }
       if (replaceResp.ok) {
         playPayload = {
           context_uri: `spotify:playlist:${cleanPlaylistId}`,
           position_ms: Math.max(0, Number(body.positionMs || 0)),
         };
       } else {
-        console.warn(`[sync] playlist replace failed (${replaceResp.status}); falling back to album context`);
+        const errText = await replaceResp.text().catch(() => "");
+        console.warn(`[sync] playlist replace failed (${replaceResp.status}): ${errText}; falling back to album context`);
       }
     }
     if (!playPayload) {
