@@ -172,8 +172,10 @@ import com.music.bitchord.data.settings.BitPerfectMode
 import com.music.bitchord.ui.AddonBlockedAlert
 import com.music.bitchord.data.settings.LibrarySort
 import com.music.bitchord.data.settings.ThemeMode
+import com.music.bitchord.data.backup.LegacyAppMigrator
 import com.music.bitchord.ui.components.AccountProfileSelector
 import com.music.bitchord.ui.components.BitGuapitoWhatsNewDialog
+import com.music.bitchord.ui.components.LegacyMigrationDialog
 import com.music.bitchord.ui.components.DacVolumeHud
 import com.music.bitchord.ui.components.DacVolumeKeys
 import com.music.bitchord.ui.components.LocalPlayingBarsMotion
@@ -5986,8 +5988,34 @@ private fun BitChordApp(
             }
         }
 
+        // ---- Legacy com.dev.bitchord automatic migration & uninstall prompt ----
+        var showLegacyMigrationDialog by remember { mutableStateOf(false) }
+        var legacyMigrationSucceeded by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            val outcome = LegacyAppMigrator.migrateIfNeeded(context)
+            legacyMigrationSucceeded = outcome == LegacyAppMigrator.Outcome.MIGRATED ||
+                LegacyAppMigrator.hasMigrationSucceeded(context)
+            if (LegacyAppMigrator.isLegacyInstalled(context)) {
+                showLegacyMigrationDialog = true
+            }
+        }
+
+        if (showLegacyMigrationDialog) {
+            BackHandler { showLegacyMigrationDialog = false }
+            LegacyMigrationDialog(
+                migrated = legacyMigrationSucceeded,
+                hazeState = hazeState,
+                onUninstallLegacy = {
+                    showLegacyMigrationDialog = false
+                    runCatching { context.startActivity(LegacyAppMigrator.uninstallLegacyIntent()) }
+                },
+                onDismiss = { showLegacyMigrationDialog = false },
+            )
+        }
+
         // ---- What's New / First-Install BitGuapito Overview ----
-        val showReleaseNotesModal = onboardingComplete &&
+        val showReleaseNotesModal = !showLegacyMigrationDialog &&
+            onboardingComplete &&
             !onboardingVisible &&
             webSession == null &&
             lastSeenReleaseNotesVersion < BuildConfig.VERSION_CODE

@@ -1801,4 +1801,10 @@
     <string name="whats_new_continue_button">¡A darle!</string>
     <string name="automix_auto_reorder_queue">Ordenar cola automáticamente</string>
     <string name="automix_auto_reorder_queue_subtitle">Al reproducir una lista, acomoda las siguientes canciones por BPM y tonalidad (respeta álbumes)</string>
+    <string name="legacy_migration_done_title">¡Datos migrados!</string>
+    <string name="legacy_migration_done_body">Tus ajustes, historial Replay y sesiones se copiaron automáticamente desde la versión anterior de BitGuapito (com.dev.bitchord). Por favor desinstala la versión anterior porque ya quedó obsoleta.</string>
+    <string name="legacy_migration_uninstall_title">Versión anterior detectada</string>
+    <string name="legacy_migration_uninstall_body">La versión anterior de BitGuapito (com.dev.bitchord) sigue instalada y ya quedó obsoleta. Puedes desinstalarla de forma segura desde aquí.</string>
+    <string name="legacy_migration_uninstall_button">Desinstalar versión anterior</string>
+    <string name="legacy_migration_later_button">Más tarde</string>
 </resources>
