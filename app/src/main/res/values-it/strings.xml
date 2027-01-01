@@ -1768,4 +1768,10 @@
     <string name="whats_new_continue_button">Let\'s go!</string>
     <string name="automix_auto_reorder_queue">Auto-sort queue</string>
     <string name="automix_auto_reorder_queue_subtitle">Harmonically sorts upcoming tracks by BPM and key when a queue starts (preserves albums)</string>
+    <string name="legacy_migration_done_title">Data migrated!</string>
+    <string name="legacy_migration_done_body">Your settings, Replay history, and sessions were copied automatically from the previous BitGuapito version (com.dev.bitchord). Please uninstall that older version so you don\'t have duplicates.</string>
+    <string name="legacy_migration_uninstall_title">Old version detected</string>
+    <string name="legacy_migration_uninstall_body">The previous BitGuapito version (com.dev.bitchord) is still installed and is now obsolete. You can uninstall it safely from here.</string>
+    <string name="legacy_migration_uninstall_button">Uninstall old version</string>
+    <string name="legacy_migration_later_button">Later</string>
 </resources>
