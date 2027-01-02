@@ -27,12 +27,6 @@
 
 ---
 
-<div align="center">
-
-<img src="Banner.png" alt="Banner de BitGuapito" width="100%" />
-
-</div>
-
 <h2 id="descargar">📥 Descargar</h2>
 
 Los enlaces son **públicos y fijos**: siempre descargan la última compilación disponible (sin iniciar sesión y sin descomprimir nada).
@@ -43,20 +37,21 @@ Los enlaces son **públicos y fijos**: siempre descargan la última compilación
 | **`app-dev-universal-release.apk`** | Alternativa compatible con cualquier arquitectura | [Descargar APK universal](https://github.com/Luisage2438Q/BitGuapito/releases/download/latest/app-dev-universal-release.apk) |
 | **Página de la versión** | Ver todos los archivos del último release | [Ir a Releases](https://github.com/Luisage2438Q/BitGuapito/releases/tag/latest) |
 
-> **Nota de instalación:** Activa *"Instalar apps desconocidas"* en tu navegador o gestor de archivos. Usa siempre el mismo APK (`arm64-v8a`) en cada actualización para que Android instale encima sin pedir desinstalar.
+> **Nota de instalación:** Activa *"Instalar apps desconocidas"* en tu navegador o gestor de archivos. Si vienes de `v1.16.2` (`com.dev.bitchord`), instala **`v1.17`** primero **sin desinstalar la anterior** para migrar tus ajustes e historial Replay automáticamente.
 
 ---
 
 <h2 id="novedades">✨ Qué trae BitGuapito frente a BitChord</h2>
 
-BitGuapito conserva el motor de reproducción, las letras sincronizadas y el diseño de BitChord, pero suma ajustes y funciones pensadas para nuestra experiencia en español:
+BitGuapito conserva el motor de reproducción, las letras sincronizadas y el diseño de BitChord, pero suma identidad propia, mejoras de audio/Automix y funciones exclusivas pensadas para nuestra experiencia en español:
 
-- **Rebrand completo a BitGuapito:** en el menú de apps aparece como **BitGuapito**, con pantalla de bienvenida y sección de créditos propias.
-- **Desarrollo enfocado en español:** textos principales, resumen de primera instalación y novedades posteriores a cada actualización escritos directamente en español.
-- **Tuning de Audio (BitNick-Her / Golden Tuning):** *"Utiliza una curva de ecualización personalizada por «mi tata we», para disfrutar mejor el contenido (Solo en BitGuapito)"*.
-- **Ordenamiento armónico y Automix mejorado:** análisis por lotes (`FreqBlog /bulk`), caché normalizada y pre-análisis priorizado de la cola.
-- **Correcciones y estabilidad:** corrección del bug en etiquetas de artista, firma fija para actualizaciones continuas y mejoras en la fluidez de listas.
-- **Escuchar juntos (próximamente):** soporte para servidor propio de fiestas sincronizadas en desarrollo.
+- **Identidad propia y paquete oficial (`com.camellitos.bitguapito`):** rebrand completo a **BitGuapito** con silueta minimalista del camello blanco sobre negro en iconos adaptativos, barra de notificaciones, pantalla de bloqueo, pósters de Replay, tarjetas de Letras e Inicio.
+- **Automix 2.5:** ordenamiento armónico por BPM + tonalidad Camelot con análisis por lotes, presets de transición (`Auto`, `Fade`, `Superposición` y **`Club / Full FX`** de 16 compases), recorte vocal `MID`, cola con reverb/echo cálida, ReplayGain en FLAC y botón **Reiniciar mezcla** en el resumen de mezcla.
+- **Puente de Notas de Instagram (experimental):** disponible en **Cuentas e Integraciones** para mostrar automáticamente en tus Notas de Instagram lo que escuchas en BitGuapito usando tu cuenta de Spotify en un servidor gratuito de Render. Consulta la [guía paso a paso aquí](GUIA_PUENTE_NOTAS_IG.md).
+- **Respaldos en Google Drive y locales mejorados:** copia de seguridad en la nube con Google Drive (`drive.appdata`) y opción para incluir tu cookie `sp_dc` de Spotify en respaldos locales (con importación automática).
+- **Tuning de Audio (BitNick-Her / Golden Tuning):** *"Utiliza una curva de ecualización personalizada por «mi tata we», para disfrutar mejor el contenido (Solo en BitGuapito)"*, con preamp automático y limitador suave a -0.3 dBFS.
+- **Actualizador In-App y enfoque en español:** notificaciones de nuevas versiones directo desde GitHub Releases, textos principales escritos naturalmente en español, letras con brillo más sensible y correcciones de interfaz.
+- **Escuchar juntos (próximamente):** soporte para servidor propio de fiestas sincronizadas en desarrollo (`v2.0`).
 
 ---
 
