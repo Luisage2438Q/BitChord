@@ -92,7 +92,9 @@ object Backup {
         val file = BackupFile(
             versionName = BuildConfig.VERSION_NAME,
             exportedAt = Instant.now().toString(),
-            settings = AppSettings.exportPrefs().mapNotNull { (key, value) ->
+            settings = AppSettings.exportPrefs(
+                includeSpotifyCookie = AppSettings.backupIncludeSpotifyCookie.value,
+            ).mapNotNull { (key, value) ->
                 PrefValue.of(value)?.let { key to it }
             }.toMap(),
             listening = buckets,
@@ -133,7 +135,11 @@ object Backup {
         }
 
         ListeningStats.importAll(file.listening)
-        AppSettings.importPrefs(file.settings.mapValues { it.value.decoded() })
+        AppSettings.importPrefs(
+            values = file.settings.mapValues { it.value.decoded() },
+            includeSpotifyCookie = AppSettings.backupIncludeSpotifyCookie.value ||
+                file.settings.containsKey("spotify_spdc_token"),
+        )
         // Shares AppSettings' preference file, so it has already been
         // overwritten by the line above — it just doesn't know yet.
         SearchHistory.reload()

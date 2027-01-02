@@ -417,6 +417,15 @@ object AppSettings {
     val loudnessOffOnSpeaker = MutableStateFlow(true)
     /** Allows safe upward loudness matching (up to +6 dB, protected by PeakLimiter). */
     val loudnessBoostToMatch = MutableStateFlow(false)
+    /** Experimental webhook bridge to mirror now-playing tracks to a custom server for Instagram Notes. */
+    val instagramNotesBridgeEnabled = MutableStateFlow(false)
+    val instagramNotesBridgeServerUrl = MutableStateFlow("")
+    val instagramNotesBridgeToken = MutableStateFlow("")
+    /** Optional: include Spotify sp_dc Canvas cookie in Drive/local backups (show security warning). */
+    val backupIncludeSpotifyCookie = MutableStateFlow(false)
+    /** Unlocked via 5 taps on the Credits row after validating ADMIN_TOKEN against the Render server. */
+    val adminModeEnabled = MutableStateFlow(false)
+    val adminToken = MutableStateFlow("")
 
     /**
      * Whether a source offering a Dolby Atmos rendition is allowed to serve it.
@@ -1342,6 +1351,12 @@ object AppSettings {
         loudnessNormalization.value = prefs.getBoolean(KEY_LOUDNESS_NORMALIZATION, true)
         loudnessOffOnSpeaker.value = prefs.getBoolean(KEY_LOUDNESS_OFF_ON_SPEAKER, true)
         loudnessBoostToMatch.value = prefs.getBoolean(KEY_LOUDNESS_BOOST_TO_MATCH, false)
+        instagramNotesBridgeEnabled.value = prefs.getBoolean(KEY_IG_NOTES_BRIDGE_ENABLED, false)
+        instagramNotesBridgeServerUrl.value = prefs.getString(KEY_IG_NOTES_BRIDGE_URL, "").orEmpty()
+        instagramNotesBridgeToken.value = prefs.getString(KEY_IG_NOTES_BRIDGE_TOKEN, "").orEmpty()
+        backupIncludeSpotifyCookie.value = prefs.getBoolean(KEY_BACKUP_INCLUDE_SPOTIFY_COOKIE, false)
+        adminModeEnabled.value = prefs.getBoolean(KEY_ADMIN_MODE_ENABLED, false)
+        adminToken.value = prefs.getString(KEY_ADMIN_TOKEN, "").orEmpty()
         dolbyAtmos.value = prefs.getBoolean(KEY_DOLBY_ATMOS, true)
         directSourceStream.value = prefs.getBoolean(KEY_DIRECT_SOURCE_STREAM, false)
         youtubePremiumAudio.value = prefs.getBoolean(KEY_YOUTUBE_PREMIUM_AUDIO, false)
@@ -2452,6 +2467,37 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_LOUDNESS_BOOST_TO_MATCH, value).apply()
     }
 
+    fun setInstagramNotesBridgeEnabled(value: Boolean) {
+        instagramNotesBridgeEnabled.value = value
+        prefs.edit().putBoolean(KEY_IG_NOTES_BRIDGE_ENABLED, value).apply()
+    }
+
+    fun setInstagramNotesBridgeConfig(serverUrl: String, token: String) {
+        val cleanUrl = serverUrl.trim()
+        val cleanToken = token.trim()
+        instagramNotesBridgeServerUrl.value = cleanUrl
+        instagramNotesBridgeToken.value = cleanToken
+        prefs.edit()
+            .putString(KEY_IG_NOTES_BRIDGE_URL, cleanUrl)
+            .putString(KEY_IG_NOTES_BRIDGE_TOKEN, cleanToken)
+            .apply()
+    }
+
+    fun setBackupIncludeSpotifyCookie(value: Boolean) {
+        backupIncludeSpotifyCookie.value = value
+        prefs.edit().putBoolean(KEY_BACKUP_INCLUDE_SPOTIFY_COOKIE, value).apply()
+    }
+
+    fun setAdminMode(enabled: Boolean, token: String = adminToken.value) {
+        val cleanToken = token.trim()
+        adminModeEnabled.value = enabled
+        adminToken.value = cleanToken
+        prefs.edit()
+            .putBoolean(KEY_ADMIN_MODE_ENABLED, enabled)
+            .putString(KEY_ADMIN_TOKEN, cleanToken)
+            .apply()
+    }
+
     fun setLoudnessNormalization(value: Boolean) {
         loudnessNormalization.value = value
         prefs.edit().putBoolean(KEY_LOUDNESS_NORMALIZATION, value).apply()
@@ -2862,9 +2908,10 @@ object AppSettings {
      * so does the YouTube cookie, which means neither can be exported by
      * accident.
      */
-    fun exportPrefs(): Map<String, Any?> {
+    fun exportPrefs(includeSpotifyCookie: Boolean = false): Map<String, Any?> {
         if (!this::prefs.isInitialized) return emptyMap()
-        return prefs.all.filterKeys { it !in SECRETS && it !in DEVICE_LOCAL }
+        val excluded = if (includeSpotifyCookie) SECRETS - KEY_SPOTIFY_SPDC_TOKEN else SECRETS
+        return prefs.all.filterKeys { it !in excluded && it !in DEVICE_LOCAL }
     }
 
     /**
@@ -2876,12 +2923,13 @@ object AppSettings {
      * file being restored from, and clearing them would sign the user out of
      * services the backup has nothing to say about.
      */
-    fun importPrefs(values: Map<String, Any?>) {
+    fun importPrefs(values: Map<String, Any?>, includeSpotifyCookie: Boolean = false) {
         if (!this::prefs.isInitialized) return
-        val kept = prefs.all.filterKeys { it in SECRETS || it in DEVICE_LOCAL }
+        val excluded = if (includeSpotifyCookie) SECRETS - KEY_SPOTIFY_SPDC_TOKEN else SECRETS
+        val kept = prefs.all.filterKeys { it in excluded || it in DEVICE_LOCAL }
         prefs.edit().apply {
             clear()
-            val incoming = values.filterKeys { it !in SECRETS && it !in DEVICE_LOCAL }
+            val incoming = values.filterKeys { it !in excluded && it !in DEVICE_LOCAL }
             (kept + incoming).forEach { (key, value) ->
                 when (value) {
                     is Boolean -> putBoolean(key, value)
@@ -2909,6 +2957,8 @@ object AppSettings {
         KEY_RESONANCE_API_KEY,
         KEY_SPOTIFY_SPDC_TOKEN,
         KEY_PROXY_PASSWORD,
+        KEY_IG_NOTES_BRIDGE_TOKEN,
+        KEY_ADMIN_TOKEN,
     )
 
     /**
@@ -2985,6 +3035,12 @@ object AppSettings {
     private const val KEY_LOUDNESS_NORMALIZATION = "loudness_normalization"
     private const val KEY_LOUDNESS_OFF_ON_SPEAKER = "loudness_off_on_speaker"
     private const val KEY_LOUDNESS_BOOST_TO_MATCH = "loudness_boost_to_match"
+    private const val KEY_IG_NOTES_BRIDGE_ENABLED = "instagram_notes_bridge_enabled"
+    private const val KEY_IG_NOTES_BRIDGE_URL = "instagram_notes_bridge_url"
+    private const val KEY_IG_NOTES_BRIDGE_TOKEN = "instagram_notes_bridge_token"
+    private const val KEY_BACKUP_INCLUDE_SPOTIFY_COOKIE = "backup_include_spotify_cookie"
+    private const val KEY_ADMIN_MODE_ENABLED = "admin_mode_enabled"
+    private const val KEY_ADMIN_TOKEN = "admin_token"
     private const val KEY_DOLBY_ATMOS = "dolby_atmos"
     private const val KEY_DIRECT_SOURCE_STREAM = "direct_source_stream"
     private const val KEY_YOUTUBE_PREMIUM_AUDIO = "youtube_premium_audio"

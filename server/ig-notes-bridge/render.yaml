@@ -1,0 +1,26 @@
+services:
+  - type: web
+    name: bitguapito-ig-notes-bridge
+    runtime: docker
+    plan: free
+    rootDir: server/ig-notes-bridge
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: 8787
+      - key: SPOTIFY_DEVICE_NAME
+        value: BitGuapito Cloud
+      - key: SPOTIFY_CLIENT_ID
+        sync: false
+      - key: SPOTIFY_CLIENT_SECRET
+        sync: false
+      - key: SPOTIFY_REFRESH_TOKEN
+        sync: false
+      - key: LIBRESPOT_CREDENTIALS_B64
+        sync: false
+      - key: BRIDGE_TOKEN
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false

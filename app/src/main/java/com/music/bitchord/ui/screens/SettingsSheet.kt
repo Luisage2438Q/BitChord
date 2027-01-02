@@ -145,6 +145,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.ui.lockscreen.LockScreenAccess
 import coil3.SingletonImageLoader
@@ -2164,6 +2165,22 @@ fun SettingsScreen(
                     onClick = { AppSettings.setReplayGenres(!replayGenres) },
                 )
             }
+            val backupCookie by AppSettings.backupIncludeSpotifyCookie.collectAsStateWithLifecycle()
+            val backupCookieTitle = stringResource(R.string.backup_include_spotify_cookie)
+            row(backupCookieTitle, "backup", "spotify", "cookie", "sp_dc", "warning", "security") {
+                SettingsRow(
+                    icon = SfIcons.Lock,
+                    title = backupCookieTitle,
+                    subtitle = stringResource(R.string.backup_include_spotify_cookie_warning),
+                    trailing = {
+                        IosSwitch(
+                            checked = backupCookie,
+                            onCheckedChange = AppSettings::setBackupIncludeSpotifyCookie,
+                        )
+                    },
+                    onClick = { AppSettings.setBackupIncludeSpotifyCookie(!backupCookie) },
+                )
+            }
             val exportDataTitle = stringResource(R.string.export_data)
             row(exportDataTitle, "backup") {
                 SettingsRow(
@@ -2467,6 +2484,7 @@ fun SettingsScreen(
             }
         }
 
+
         if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.credits_section_header)) {
             val creditsTitle = stringResource(R.string.app_full_edition_title)
             row(creditsTitle, "credits", "creditos", "developer", "luis", "proyectado", "bitguapito", "gilberto", "diego") {
@@ -2505,12 +2523,12 @@ fun SettingsScreen(
                 }
                 append("\n$devCreditLine")
             },
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 18.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 24.dp, bottom = 8.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 28.dp),
         )
         }
     }
@@ -2765,6 +2783,7 @@ private fun AutomixPreset.localizedLabel(): String = stringResource(
         AutomixPreset.AUTO -> R.string.automix_preset_auto
         AutomixPreset.FADE -> R.string.automix_preset_fade
         AutomixPreset.OVERLAP -> R.string.automix_preset_overlap
+        AutomixPreset.CLUB -> R.string.automix_preset_club
     },
 )
 
@@ -3651,6 +3670,7 @@ fun SettingsChoicePage(
                                 AutomixPreset.AUTO -> R.string.automix_preset_auto_subtitle
                                 AutomixPreset.FADE -> R.string.automix_preset_fade_subtitle
                                 AutomixPreset.OVERLAP -> R.string.automix_preset_overlap_subtitle
+                                AutomixPreset.CLUB -> R.string.automix_preset_club_subtitle
                             },
                         )
                     },

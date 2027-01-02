@@ -70,15 +70,18 @@
         android:name="android.permission.READ_PHONE_STATE"
         tools:node="remove" />
 
-    <!-- Android Auto's car-connection provider: whether the phone is in a car. See PlaybackService.inCar. -->
+    <!-- Android Auto's car-connection provider and legacy com.dev.bitchord migration bridge. -->
     <queries>
         <provider android:authorities="androidx.car.app.connection" />
+        <package android:name="com.dev.bitchord" />
+        <provider android:authorities="com.dev.bitchord.migration" />
     </queries>
 
-    <!-- Signature-only permission allowing the new-package BitGuapito build to migrate data automatically. -->
-    <permission
-        android:name="com.dev.bitchord.permission.MIGRATE_DATA"
-        android:protectionLevel="signature" />
+    <!-- Read the signature-protected migration bridge exposed by legacy com.dev.bitchord. -->
+    <uses-permission android:name="com.dev.bitchord.permission.MIGRATE_DATA" />
+
+    <!-- Required on Android 9+ to open the system uninstaller for obsolete com.dev.bitchord. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <application
         android:name=".BitChordApplication"

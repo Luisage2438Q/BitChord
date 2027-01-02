@@ -7,6 +7,7 @@ import android.database.MatrixCursor
 import android.net.Uri
 import android.os.Bundle
 import com.music.bitchord.BuildConfig
+import com.music.bitchord.data.settings.AppSettings
 import com.music.bitchord.data.stats.Backup
 import kotlinx.coroutines.runBlocking
 import java.io.ByteArrayOutputStream
@@ -67,7 +68,15 @@ class LegacyMigrationProvider : ContentProvider() {
     private fun exportJson(): String {
         val out = ByteArrayOutputStream()
         runBlocking {
-            Backup.writeTo(out, pretty = false)
+            // Ensure AppSettings includes Spotify cookie only for this
+            // signature-gated app-to-app migration.
+            val prev = AppSettings.backupIncludeSpotifyCookie.value
+            try {
+                if (!prev) AppSettings.setBackupIncludeSpotifyCookie(true)
+                Backup.writeTo(out, pretty = false)
+            } finally {
+                if (!prev) AppSettings.setBackupIncludeSpotifyCookie(false)
+            }
         }
         return out.toString(Charsets.UTF_8.name())
     }

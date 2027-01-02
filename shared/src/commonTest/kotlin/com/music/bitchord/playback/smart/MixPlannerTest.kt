@@ -367,4 +367,38 @@ class MixPlannerTest {
         assertEquals(0, MixVariantStore.variantFor("songA", "songB"))
         assertTrue(MixVariantStore.generation.value > before)
     }
+
+    @Test
+    fun clubFullFxUsesAllLanesAndRespectsPerformanceMode() {
+        val style = MixStyles[MixStyleId.FULL_FX]
+        assertEquals(16, style.bars)
+        assertTrue(style.usesFilters)
+        assertTrue(style.echoes)
+        for (lane in listOf(MixLane.GAIN, MixLane.LOW, MixLane.MID, MixLane.HIGH, MixLane.HP, MixLane.LP, MixLane.ECHO)) {
+            assertTrue(lane in style.out, "FULL_FX missing out lane $lane")
+        }
+        for (lane in listOf(MixLane.GAIN, MixLane.LOW, MixLane.MID, MixLane.HIGH, MixLane.HP, MixLane.LP)) {
+            assertTrue(lane in style.into, "FULL_FX missing into lane $lane")
+        }
+
+        val full = plan(analysis(), analysis(bpm = 118.0), preset = AutomixPreset.CLUB)
+        assertEquals(MixStyleId.FULL_FX, full.style.id)
+
+        val balanced = plan(
+            analysis(),
+            analysis(bpm = 118.0),
+            performanceMode = AutomixPerformanceMode.BALANCED,
+            preset = AutomixPreset.CLUB,
+        )
+        assertFalse(balanced.style.usesFilters)
+        assertFalse(balanced.style.echoes)
+
+        val lite = plan(
+            analysis(),
+            analysis(bpm = 118.0),
+            performanceMode = AutomixPerformanceMode.EFFICIENT,
+            preset = AutomixPreset.CLUB,
+        )
+        assertEquals(MixStyleId.CROSSFADE, lite.style.id)
+    }
 }

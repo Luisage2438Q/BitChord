@@ -35,6 +35,7 @@ enum class MixStyleId(val id: String) {
     EARLY_HANDOVER("early-handover"),
     QUICK_SWAP("quick-swap"),
     BEAT_ECHO_OUT("beat-echo-out"),
+    FULL_FX("full-fx"),
     ;
 
     companion object {
@@ -252,6 +253,30 @@ object MixStyles {
             into = mapOf(
                 MixLane.GAIN to listOf(k(0.0, 0.0), k(0.4, 0.3), k(0.6, 1.0, MixEase.SIN)),
                 MixLane.LOW to listOf(k(0.0, KILL), k(0.45, KILL), k(0.55, 0.0)),
+            ),
+        ),
+        // Club / Full FX: stages every available DSP tool across 16 beat-locked bars:
+        // EQ + MID vocal ducking first, dual HP/LP sweeps across the swap, and a
+        // diffused reverb/echo tail carrying the outgoing song out.
+        MixStyle(
+            id = MixStyleId.FULL_FX, name = "club full fx", beatMatched = true, onGrid = true,
+            bars = 16, minBars = 8, seconds = null, inStartsAt = 0.0, bassSwapAt = 0.5,
+            out = mapOf(
+                MixLane.GAIN to listOf(k(0.0, 1.0), k(0.45, 0.9), k(0.85, 0.45, MixEase.COS), k(1.0, 0.0, MixEase.COS)),
+                MixLane.LOW to bassSwapOut(0.5, 0.125),
+                MixLane.MID to listOf(k(0.0, 0.0), k(0.35, -2.0), k(0.85, -5.5, MixEase.IN), k(1.0, -6.5)),
+                MixLane.HIGH to listOf(k(0.0, 0.0), k(0.5, -2.5), k(1.0, -9.0, MixEase.IN)),
+                MixLane.HP to listOf(k(0.0, OPEN_LOW), k(0.4, OPEN_LOW), k(1.0, 1900.0, MixEase.IN)),
+                MixLane.LP to listOf(k(0.0, OPEN_HIGH), k(0.55, OPEN_HIGH), k(1.0, 6000.0, MixEase.IN)),
+                MixLane.ECHO to listOf(k(0.0, 0.0), k(0.55, 0.0), k(0.75, 0.72), k(0.9, 0.0)),
+            ),
+            into = mapOf(
+                MixLane.GAIN to listOf(k(0.0, 0.0), k(0.5, 0.88, MixEase.SIN), k(1.0, 1.0)),
+                MixLane.LOW to bassSwapIn(0.5, 0.125),
+                MixLane.MID to listOf(k(0.0, -3.5), k(0.55, 0.0, MixEase.OUT)),
+                MixLane.HIGH to listOf(k(0.0, -7.0), k(0.65, 0.0, MixEase.OUT)),
+                MixLane.LP to listOf(k(0.0, 420.0), k(0.6, OPEN_HIGH, MixEase.OUT)),
+                MixLane.HP to listOf(k(0.0, 190.0), k(0.45, 160.0), k(0.55, OPEN_LOW, MixEase.OUT)),
             ),
         ),
     ).associateBy { it.id }

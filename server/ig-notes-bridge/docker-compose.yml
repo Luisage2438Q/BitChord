@@ -1,0 +1,29 @@
+services:
+  bridge:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    env_file:
+      - .env
+
+  librespot:
+    image: giof71/librespot:latest
+    restart: unless-stopped
+    command:
+      - --name
+      - ${SPOTIFY_DEVICE_NAME:-BitGuapito Cloud}
+      - --backend
+      - pipe
+      - --device
+      - /dev/null
+      - --cache
+      - /data
+      - --disable-audio-cache
+      - --initial-volume
+      - "0"
+    volumes:
+      - librespot-data:/data
+
+volumes:
+  librespot-data:

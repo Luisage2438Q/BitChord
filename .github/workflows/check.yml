@@ -2,7 +2,7 @@ name: Check
 
 on:
   push:
-    branches: [main, feat/harmonic-queue-sort]
+    branches: [main, feat/harmonic-queue-sort, v1.17-wip]
   pull_request:
   workflow_dispatch:
 
@@ -110,6 +110,15 @@ jobs:
           VERSION_NAME="$(sed -n 's/.*bitchordVersionName.*"\([^"]*\)".*/\1/p' build.gradle.kts | head -n1)"
           gh release delete latest --cleanup-tag --yes || true
           gh release create latest app/build/outputs/apk/dev/release/app-dev-arm64-v8a-release.apk app/build/outputs/apk/dev/release/app-dev-universal-release.apk --target "$GITHUB_SHA" --title "BitGuapito v${VERSION_NAME}" --notes "BitGuapito v${VERSION_NAME} — compilación optimizada con R8 (firma fija verificada). Usa arm64-v8a en casi todos los teléfonos." --latest
+
+      - name: Publish beta prerelease (hidden from stable users)
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/v1.17-wip'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION_NAME="$(sed -n 's/.*bitchordVersionName.*"\([^"]*\)".*/\1/p' build.gradle.kts | head -n1)"
+          gh release delete beta-latest --cleanup-tag --yes || true
+          gh release create beta-latest app/build/outputs/apk/dev/release/app-dev-arm64-v8a-release.apk app/build/outputs/apk/dev/release/app-dev-universal-release.apk --target "$GITHUB_SHA" --title "BitGuapito v${VERSION_NAME} (Beta)" --notes "Pre-release beta oculta para pruebas (Render + Admin/Beta + Club Full FX). No aparece en el actualizador de usuarios estables." --prerelease
 
       - name: Upload test reports
         if: failure()
