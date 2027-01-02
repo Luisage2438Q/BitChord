@@ -100,6 +100,59 @@ async function getAccessToken(refreshToken) {
   return json.access_token;
 }
 
+// librespot caches the current playlist context in memory when context_uri stays identical.
+// Alternating between primary playlist A and an auto-created private playlist B forces
+// librespot to reload the new 1-track playlist from Spotify on every single song change.
+const secondaryPlaylistCache = new Map(); // primaryId -> secondaryId
+const playlistToggle = new Map(); // primaryId -> boolean (false=A, true=B)
+
+async function getSecondaryPlaylistId(accessToken, primaryId) {
+  if (secondaryPlaylistCache.has(primaryId)) {
+    return secondaryPlaylistCache.get(primaryId);
+  }
+  const NAME = "BitGuapito Bridge B";
+  try {
+    const listResp = await fetch("https://api.spotify.com/v1/me/playlists?limit=50", {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+    if (listResp.ok) {
+      const listData = await listResp.json();
+      const existing = (listData.items || []).find((p) => p?.name === NAME && p?.id && p.id !== primaryId);
+      if (existing) {
+        secondaryPlaylistCache.set(primaryId, existing.id);
+        console.log(`[sync] reusing secondary playlist "${NAME}" (${existing.id})`);
+        return existing.id;
+      }
+    }
+    const createResp = await fetch("https://api.spotify.com/v1/me/playlists", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        name: NAME,
+        public: false,
+        description: "Auto-managed alternate slot for BitGuapito IG Notes Bridge",
+      }),
+    });
+    if (createResp.ok) {
+      const created = await createResp.json();
+      if (created?.id) {
+        secondaryPlaylistCache.set(primaryId, created.id);
+        console.log(`[sync] created secondary playlist "${NAME}" (${created.id})`);
+        return created.id;
+      }
+    } else {
+      const errText = await createResp.text().catch(() => "");
+      console.warn(`[sync] could not create secondary playlist (${createResp.status}): ${errText}`);
+    }
+  } catch (err) {
+    console.warn(`[sync] secondary playlist lookup failed: ${err?.message || err}`);
+  }
+  return null;
+}
+
 async function findDeviceId(accessToken, deviceName) {
   const resp = await fetch("https://api.spotify.com/v1/me/player/devices", {
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -264,8 +317,13 @@ const server = http.createServer(async (req, res) => {
         .replace(/^https?:\/\/open\.spotify\.com\/playlist\//i, "")
         .split("?")[0]
         .trim();
+      const secondaryId = await getSecondaryPlaylistId(accessToken, cleanPlaylistId);
+      const useB = Boolean(secondaryId) && !playlistToggle.get(cleanPlaylistId);
+      playlistToggle.set(cleanPlaylistId, useB);
+      const activePlaylistId = useB ? secondaryId : cleanPlaylistId;
+
       let replaceResp = await fetch(
-        `https://api.spotify.com/v1/playlists/${encodeURIComponent(cleanPlaylistId)}/items`,
+        `https://api.spotify.com/v1/playlists/${encodeURIComponent(activePlaylistId)}/items`,
         {
           method: "PUT",
           headers: {
@@ -277,7 +335,7 @@ const server = http.createServer(async (req, res) => {
       );
       if (replaceResp.status === 404) {
         replaceResp = await fetch(
-          `https://api.spotify.com/v1/playlists/${encodeURIComponent(cleanPlaylistId)}/tracks`,
+          `https://api.spotify.com/v1/playlists/${encodeURIComponent(activePlaylistId)}/tracks`,
           {
             method: "PUT",
             headers: {
@@ -289,12 +347,10 @@ const server = http.createServer(async (req, res) => {
         );
       }
       if (replaceResp.ok) {
-        // Give Spotify Connect a brief moment to see the new playlist snapshot,
-        // and pass offset.uri so librespot cannot reuse a stale cached playlist.
-        await new Promise((r) => setTimeout(r, 400));
+        // Give Spotify Connect a brief moment to see the new playlist snapshot.
+        await new Promise((r) => setTimeout(r, 350));
         playPayload = {
-          context_uri: `spotify:playlist:${cleanPlaylistId}`,
-          offset: { uri: track.uri },
+          context_uri: `spotify:playlist:${activePlaylistId}`,
           position_ms: Math.max(0, Number(body.positionMs || 0)),
         };
       } else {
