@@ -43,6 +43,7 @@ import androidx.compose.runtime.setValue
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.scrobbling.ResonanceManager
 import com.music.bitchord.data.settings.AppSettings
+import androidx.compose.ui.platform.LocalUriHandler
 import com.music.bitchord.data.social.InstagramNotesBridge
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -184,6 +185,7 @@ fun AccountAndScrobblingScreen(
         val igToken by AppSettings.instagramNotesBridgeToken.collectAsStateWithLifecycle()
         var showIgDialog by rememberSaveable { mutableStateOf(false) }
 
+        val uriHandler = LocalUriHandler.current
         SettingsGroup(
             header = stringResource(R.string.ig_bridge_section_header),
         ) {
@@ -202,6 +204,19 @@ fun AccountAndScrobblingScreen(
                     )
                 },
                 onClick = { showIgDialog = true },
+            )
+            RowDivider()
+            SettingsRow(
+                icon = SfIcons.Info,
+                title = stringResource(R.string.ig_bridge_guide_title),
+                subtitle = stringResource(R.string.ig_bridge_guide_subtitle),
+                onClick = {
+                    runCatching {
+                        uriHandler.openUri(
+                            "https://github.com/Luisage2438Q/BitGuapito/blob/feat/harmonic-queue-sort/GUIA_PUENTE_NOTAS_IG.md",
+                        )
+                    }
+                },
             )
         }
 
