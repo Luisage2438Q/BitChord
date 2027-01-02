@@ -80,6 +80,9 @@
     <!-- Read the signature-protected migration bridge exposed by legacy com.dev.bitchord. -->
     <uses-permission android:name="com.dev.bitchord.permission.MIGRATE_DATA" />
 
+    <!-- Required on Android 9+ to open the system uninstaller for obsolete com.dev.bitchord. -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
     <application
         android:name=".BitChordApplication"
         android:allowBackup="true"

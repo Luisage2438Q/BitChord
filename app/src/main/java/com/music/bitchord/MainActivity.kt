@@ -6007,7 +6007,7 @@ private fun BitChordApp(
                 hazeState = hazeState,
                 onUninstallLegacy = {
                     showLegacyMigrationDialog = false
-                    runCatching { context.startActivity(LegacyAppMigrator.uninstallLegacyIntent()) }
+                    LegacyAppMigrator.launchLegacyUninstall(context)
                 },
                 onDismiss = { showLegacyMigrationDialog = false },
             )

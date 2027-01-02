@@ -56,9 +56,33 @@ object LegacyAppMigrator {
             .getBoolean(KEY_SUCCEEDED, false)
 
     fun uninstallLegacyIntent(): Intent =
-        Intent(Intent.ACTION_DELETE, Uri.parse("package:$LEGACY_PACKAGE")).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        Intent(Intent.ACTION_DELETE, Uri.parse("package:$LEGACY_PACKAGE"))
+
+    fun legacyAppSettingsIntent(): Intent =
+        Intent(
+            android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:$LEGACY_PACKAGE"),
+        )
+
+    fun launchLegacyUninstall(context: Context) {
+        val addNewTask = context !is android.app.Activity
+        val deleteIntent = uninstallLegacyIntent().apply {
+            if (addNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
+        val launched = runCatching {
+            context.startActivity(deleteIntent)
+            true
+        }.getOrDefault(false)
+        if (!launched) {
+            runCatching {
+                context.startActivity(
+                    legacyAppSettingsIntent().apply {
+                        if (addNewTask) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    },
+                )
+            }.onFailure { Log.w(TAG, "Failed to open legacy uninstall or app settings", it) }
+        }
+    }
 
     /**
      * Runs once on the new package (`com.camellitos.bitguapito`). Stores its
