@@ -123,6 +123,7 @@ object LegacyAppMigrator {
         return@withContext try {
             val bytes = json.toByteArray(Charsets.UTF_8)
             Backup.readFrom(ByteArrayInputStream(bytes))
+            com.music.bitchord.data.settings.AppSettings.setOnboardingComplete()
             prefs.edit()
                 .putBoolean(KEY_ATTEMPTED, true)
                 .putBoolean(KEY_SUCCEEDED, true)

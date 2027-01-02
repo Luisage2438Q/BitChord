@@ -5995,6 +5995,9 @@ private fun BitChordApp(
             val outcome = LegacyAppMigrator.migrateIfNeeded(context)
             legacyMigrationSucceeded = outcome == LegacyAppMigrator.Outcome.MIGRATED ||
                 LegacyAppMigrator.hasMigrationSucceeded(context)
+            if (legacyMigrationSucceeded) {
+                AppSettings.setOnboardingComplete()
+            }
             if (LegacyAppMigrator.isLegacyInstalled(context)) {
                 showLegacyMigrationDialog = true
             }
