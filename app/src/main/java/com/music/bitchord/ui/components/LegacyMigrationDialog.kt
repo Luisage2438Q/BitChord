@@ -256,10 +256,7 @@ fun LegacyMigrationDialog(
                     }
                     MigrationStep.UNINSTALL -> {
                         Text(
-                            text = stringResource(
-                                if (migrated) R.string.legacy_migration_uninstall_title
-                                else R.string.legacy_migration_uninstall_title,
-                            ),
+                            text = stringResource(R.string.legacy_migration_uninstall_title),
                             style = MaterialTheme.typography.bodyLarge.copy(
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.W700,
@@ -268,7 +265,10 @@ fun LegacyMigrationDialog(
                             textAlign = TextAlign.Center,
                         )
                         Text(
-                            text = stringResource(R.string.legacy_migration_uninstall_body),
+                            text = stringResource(
+                                if (migrated) R.string.legacy_migration_uninstall_body
+                                else R.string.legacy_migration_manual_backup_body,
+                            ),
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = 13.5.sp,
                                 lineHeight = 19.sp,

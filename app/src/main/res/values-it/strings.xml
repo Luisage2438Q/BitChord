@@ -1788,4 +1788,5 @@
     <string name="legacy_migration_save_continue_button">Save and continue</string>
     <string name="legacy_migration_add_another_button">Add another</string>
     <string name="legacy_migration_skip_button">Skip</string>
+    <string name="legacy_migration_manual_backup_body">An older BitGuapito version (com.dev.bitchord) is still installed. If you are upgrading from a version older than v1.16.2, export a local backup (.json) from the old app first (Settings → Backup &amp; restore) and import it here before uninstalling it.</string>
 </resources>

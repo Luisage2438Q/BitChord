@@ -1821,4 +1821,5 @@
     <string name="legacy_migration_save_continue_button">Guardar y continuar</string>
     <string name="legacy_migration_add_another_button">Añadir otro</string>
     <string name="legacy_migration_skip_button">Omitir</string>
+    <string name="legacy_migration_manual_backup_body">Detectamos una versión anterior de BitGuapito (com.dev.bitchord). Si vienes de una versión anterior a v1.16.2, exporta primero un respaldo local (.json) en la app vieja (Ajustes → Respaldo y restauración) e impórtalo aquí antes de desinstalarla.</string>
 </resources>
