@@ -211,8 +211,8 @@ fun HomeScreen(
      */
     onSantaCapTap: (() -> Unit)? = null,
 ) {
-    // Read once: the season does not turn over while Home is on screen.
-    val holiday = remember { isHolidaySeason() }
+    // Disabled: BitGuapito camel wordmark displays cleanly without the seasonal Santa cap.
+    val holiday = false
     // Each tap of the cap starts a fresh flurry.
     var snowBurst by remember { mutableIntStateOf(0) }
     val capTap: (() -> Unit)? = onSantaCapTap?.takeIf { holiday }?.let { tap ->
@@ -791,6 +791,15 @@ private fun HomeTitle(
                     )
                 }
             }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = "BitGuapito",
+                style = MaterialTheme.typography.headlineMedium.copy(
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                ),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+            )
             if (replayYear != null) {
                 Spacer(Modifier.width(14.dp))
                 ReplayYearButton(replayYear, height = logoHeight * 0.68f)
@@ -806,10 +815,10 @@ private fun HomeTitle(
 }
 
 /** The wordmark's height against the heading's font size. */
-private const val LOGO_TO_FONT = 0.9f
+private const val LOGO_TO_FONT = 1.28f
 
-/** ic_logo's viewport, 730 x 484. */
-private const val LOGO_ASPECT = 730f / 484f
+/** ic_logo's viewport, 610 x 500 (BitGuapito camel mark). */
+private const val LOGO_ASPECT = 610f / 500f
 
 /** The Santa cap's brim against the wordmark's width: about as long as its top stroke. */
 private const val CAP_BRIM_TO_LOGO = 0.66f

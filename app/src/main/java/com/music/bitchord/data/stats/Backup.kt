@@ -137,7 +137,8 @@ object Backup {
         ListeningStats.importAll(file.listening)
         AppSettings.importPrefs(
             values = file.settings.mapValues { it.value.decoded() },
-            includeSpotifyCookie = AppSettings.backupIncludeSpotifyCookie.value,
+            includeSpotifyCookie = AppSettings.backupIncludeSpotifyCookie.value ||
+                file.settings.containsKey("spotify_spdc_token"),
         )
         // Shares AppSettings' preference file, so it has already been
         // overwritten by the line above — it just doesn't know yet.

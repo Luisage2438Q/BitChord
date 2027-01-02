@@ -2483,224 +2483,15 @@ fun SettingsScreen(
             }
         }
 
-        val adminModeEnabled by AppSettings.adminModeEnabled.collectAsStateWithLifecycle()
-        if (adminModeEnabled && shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.ig_bridge_section_header)) {
-            val igEnabled by AppSettings.instagramNotesBridgeEnabled.collectAsStateWithLifecycle()
-            val igServerUrl by AppSettings.instagramNotesBridgeServerUrl.collectAsStateWithLifecycle()
-            val igToken by AppSettings.instagramNotesBridgeToken.collectAsStateWithLifecycle()
-            var showIgDialog by rememberSaveable { mutableStateOf(false) }
-
-            val igTitle = stringResource(R.string.ig_bridge_title)
-            row(igTitle, "instagram", "notes", "notas", "spotify", "bridge", "puente", "server", "servidor", "experimental") {
-                SettingsRow(
-                    icon = SfIcons.Share,
-                    title = igTitle,
-                    subtitle = if (igServerUrl.isNotBlank()) {
-                        igServerUrl
-                    } else {
-                        stringResource(R.string.ig_bridge_subtitle)
-                    },
-                    trailing = {
-                        IosSwitch(
-                            checked = igEnabled,
-                            onCheckedChange = AppSettings::setInstagramNotesBridgeEnabled,
-                        )
-                    },
-                    onClick = { showIgDialog = true },
-                )
-            }
-
-            if (showIgDialog) {
-                var urlInput by rememberSaveable(igServerUrl) { mutableStateOf(igServerUrl) }
-                var tokenInput by rememberSaveable(igToken) { mutableStateOf(igToken) }
-                var testStatus by remember { mutableStateOf<String?>(null) }
-                var testing by remember { mutableStateOf(false) }
-                val coroutineScope = rememberCoroutineScope()
-                val okText = stringResource(R.string.ig_bridge_test_ok)
-                val failText = stringResource(R.string.ig_bridge_test_fail)
-
-                AlertDialog(
-                    onDismissRequest = { showIgDialog = false },
-                    title = { Text(stringResource(R.string.ig_bridge_title)) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                text = stringResource(R.string.ig_bridge_dialog_description),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            OutlinedTextField(
-                                value = urlInput,
-                                onValueChange = { urlInput = it },
-                                label = { Text(stringResource(R.string.ig_bridge_server_url)) },
-                                placeholder = { Text("http://192.168.1.10:8787/sync") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            OutlinedTextField(
-                                value = tokenInput,
-                                onValueChange = { tokenInput = it },
-                                label = { Text(stringResource(R.string.ig_bridge_token)) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            TextButton(
-                                enabled = !testing && urlInput.isNotBlank(),
-                                onClick = {
-                                    testing = true
-                                    testStatus = null
-                                    coroutineScope.launch {
-                                        val result = com.music.bitchord.data.social.InstagramNotesBridge
-                                            .testConnection(urlInput, tokenInput)
-                                        testStatus = result.fold(
-                                            onSuccess = { code -> "$okText (HTTP $code)" },
-                                            onFailure = { err -> "$failText: ${err.message.orEmpty()}" },
-                                        )
-                                        testing = false
-                                    }
-                                },
-                            ) {
-                                Text(stringResource(R.string.ig_bridge_test_button))
-                            }
-                            testStatus?.let { status ->
-                                Text(
-                                    text = status,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(
-                            onClick = {
-                                AppSettings.setInstagramNotesBridgeConfig(urlInput, tokenInput)
-                                showIgDialog = false
-                            },
-                        ) {
-                            Text(stringResource(R.string.save))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { showIgDialog = false }) {
-                            Text(stringResource(R.string.cancel))
-                        }
-                    },
-                )
-            }
-        }
 
         if (shows(SettingsCategory.MISCELLANEOUS)) SearchableSettingsGroup(search, header = stringResource(R.string.credits_section_header)) {
-            var creditTaps by remember { mutableStateOf(0) }
-            var showAdminDialog by rememberSaveable { mutableStateOf(false) }
             val creditsTitle = stringResource(R.string.app_full_edition_title)
             row(creditsTitle, "credits", "creditos", "developer", "luis", "proyectado", "bitguapito", "gilberto", "diego") {
                 SettingsRow(
                     icon = SfIcons.Info,
                     title = creditsTitle,
                     subtitle = stringResource(R.string.developer_credit_line),
-                    onClick = {
-                        creditTaps += 1
-                        if (creditTaps >= 5) {
-                            creditTaps = 0
-                            showAdminDialog = true
-                        }
-                    },
-                )
-            }
-            if (showAdminDialog) {
-                val savedUrl by AppSettings.instagramNotesBridgeServerUrl.collectAsStateWithLifecycle()
-                val savedAdminToken by AppSettings.adminToken.collectAsStateWithLifecycle()
-                var urlInput by rememberSaveable(savedUrl) { mutableStateOf(savedUrl) }
-                var tokenInput by rememberSaveable(savedAdminToken) { mutableStateOf(savedAdminToken) }
-                var statusMsg by remember { mutableStateOf<String?>(null) }
-                var checking by remember { mutableStateOf(false) }
-                val coroutineScope = rememberCoroutineScope()
-                val okLabel = stringResource(R.string.admin_mode_unlocked)
-                val failLabel = stringResource(R.string.admin_mode_invalid)
-
-                AlertDialog(
-                    onDismissRequest = { showAdminDialog = false },
-                    title = { Text(stringResource(R.string.admin_mode_title)) },
-                    text = {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(
-                                text = stringResource(R.string.admin_mode_subtitle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            OutlinedTextField(
-                                value = urlInput,
-                                onValueChange = { urlInput = it },
-                                label = { Text(stringResource(R.string.ig_bridge_server_url)) },
-                                placeholder = { Text("https://tu-servicio.onrender.com") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            OutlinedTextField(
-                                value = tokenInput,
-                                onValueChange = { tokenInput = it },
-                                label = { Text(stringResource(R.string.admin_mode_token_label)) },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            statusMsg?.let { msg ->
-                                Text(
-                                    text = msg,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                    },
-                    confirmButton = {
-                        TextButton(
-                            enabled = !checking && urlInput.isNotBlank() && tokenInput.isNotBlank(),
-                            onClick = {
-                                checking = true
-                                statusMsg = null
-                                coroutineScope.launch {
-                                    val result = com.music.bitchord.data.social.InstagramNotesBridge
-                                        .checkAdminStatus(urlInput, tokenInput)
-                                    result.fold(
-                                        onSuccess = { detail ->
-                                            AppSettings.setInstagramNotesBridgeConfig(
-                                                serverUrl = urlInput,
-                                                token = AppSettings.instagramNotesBridgeToken.value,
-                                            )
-                                            AppSettings.setAdminMode(enabled = true, token = tokenInput)
-                                            statusMsg = "$okLabel ($detail)"
-                                            showAdminDialog = false
-                                        },
-                                        onFailure = { err ->
-                                            statusMsg = "$failLabel: ${err.message.orEmpty()}"
-                                        },
-                                    )
-                                    checking = false
-                                }
-                            },
-                        ) {
-                            Text(stringResource(R.string.admin_mode_verify))
-                        }
-                    },
-                    dismissButton = {
-                        Row {
-                            if (adminModeEnabled) {
-                                TextButton(
-                                    onClick = {
-                                        AppSettings.setAdminMode(enabled = false, token = "")
-                                        AppSettings.setInstagramNotesBridgeEnabled(false)
-                                        showAdminDialog = false
-                                    },
-                                ) {
-                                    Text(stringResource(R.string.admin_mode_disable))
-                                }
-                            }
-                            TextButton(onClick = { showAdminDialog = false }) {
-                                Text(stringResource(R.string.cancel))
-                            }
-                        }
-                    },
+                    onClick = {},
                 )
             }
         }
@@ -2731,12 +2522,12 @@ fun SettingsScreen(
                 }
                 append("\n$devCreditLine")
             },
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 18.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 24.dp, bottom = 8.dp),
+                .padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 28.dp),
         )
         }
     }

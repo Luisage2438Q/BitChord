@@ -31,9 +31,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.bitchord.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import com.music.bitchord.data.model.Account
 import com.music.bitchord.data.scrobbling.ResonanceManager
 import com.music.bitchord.data.settings.AppSettings
+import com.music.bitchord.data.social.InstagramNotesBridge
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 @Composable
@@ -164,6 +175,111 @@ fun AccountAndScrobblingScreen(
                     else -> stringResource(R.string.sharing_listens)
                 },
                 onClick = onOpenDiscord,
+            )
+        }
+
+        // Instagram Notes Bridge (experimental, visible to all users in Cuentas e Integraciones)
+        val igEnabled by AppSettings.instagramNotesBridgeEnabled.collectAsStateWithLifecycle()
+        val igServerUrl by AppSettings.instagramNotesBridgeServerUrl.collectAsStateWithLifecycle()
+        val igToken by AppSettings.instagramNotesBridgeToken.collectAsStateWithLifecycle()
+        var showIgDialog by rememberSaveable { mutableStateOf(false) }
+
+        SettingsGroup(
+            header = stringResource(R.string.ig_bridge_section_header),
+        ) {
+            SettingsRow(
+                icon = SfIcons.Share,
+                title = stringResource(R.string.ig_bridge_title),
+                subtitle = if (igServerUrl.isNotBlank()) {
+                    igServerUrl
+                } else {
+                    stringResource(R.string.ig_bridge_subtitle)
+                },
+                trailing = {
+                    IosSwitch(
+                        checked = igEnabled,
+                        onCheckedChange = AppSettings::setInstagramNotesBridgeEnabled,
+                    )
+                },
+                onClick = { showIgDialog = true },
+            )
+        }
+
+        if (showIgDialog) {
+            var urlInput by rememberSaveable(igServerUrl) { mutableStateOf(igServerUrl) }
+            var tokenInput by rememberSaveable(igToken) { mutableStateOf(igToken) }
+            var testStatus by remember { mutableStateOf<String?>(null) }
+            var testing by remember { mutableStateOf(false) }
+            val coroutineScope = rememberCoroutineScope()
+            val okText = stringResource(R.string.ig_bridge_test_ok)
+            val failText = stringResource(R.string.ig_bridge_test_fail)
+
+            AlertDialog(
+                onDismissRequest = { showIgDialog = false },
+                title = { Text(stringResource(R.string.ig_bridge_title)) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(
+                            text = stringResource(R.string.ig_bridge_dialog_description),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        OutlinedTextField(
+                            value = urlInput,
+                            onValueChange = { urlInput = it },
+                            label = { Text(stringResource(R.string.ig_bridge_server_url)) },
+                            placeholder = { Text("https://bitguapito-ig-bridge.onrender.com") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        OutlinedTextField(
+                            value = tokenInput,
+                            onValueChange = { tokenInput = it },
+                            label = { Text(stringResource(R.string.ig_bridge_token)) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        TextButton(
+                            enabled = !testing && urlInput.isNotBlank(),
+                            onClick = {
+                                testing = true
+                                testStatus = null
+                                coroutineScope.launch {
+                                    val result = InstagramNotesBridge.testConnection(urlInput, tokenInput)
+                                    testStatus = result.fold(
+                                        onSuccess = { code -> "$okText (HTTP $code)" },
+                                        onFailure = { err -> "$failText: ${err.message.orEmpty()}" },
+                                    )
+                                    testing = false
+                                }
+                            },
+                        ) {
+                            Text(stringResource(R.string.ig_bridge_test_button))
+                        }
+                        testStatus?.let { status ->
+                            Text(
+                                text = status,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            AppSettings.setInstagramNotesBridgeConfig(urlInput, tokenInput)
+                            showIgDialog = false
+                        },
+                    ) {
+                        Text(stringResource(R.string.save))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showIgDialog = false }) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
             )
         }
 

@@ -1801,4 +1801,18 @@
     <string name="legacy_migration_uninstall_body">The previous BitGuapito version (com.dev.bitchord) is still installed and is now obsolete. You can uninstall it safely from here.</string>
     <string name="legacy_migration_uninstall_button">Uninstall old version</string>
     <string name="legacy_migration_later_button">Later</string>
+    <string name="legacy_migration_notice_body">Your settings, search history, and Replay have been migrated. Before uninstalling the old version, you will need to re-add your Spotify sp_dc cookie, your Add-Ons, and your YouTube Music session (in Accounts &amp; Integrations).</string>
+    <string name="legacy_migration_cookie_title">Spotify sp_dc cookie</string>
+    <string name="legacy_migration_cookie_body">Paste your sp_dc cookie to keep your Spotify connection. You can skip this step and set it up later.</string>
+    <string name="legacy_migration_addons_title">Your Add-Ons</string>
+    <string name="legacy_migration_addons_body">Paste the URL of your first Add-On. If you have more, tap "Add another"; otherwise tap "Skip".</string>
+    <string name="legacy_migration_addon_url_label">Add-On URL</string>
+    <string name="legacy_migration_addons_count">Add-Ons added: %1$d</string>
+    <string name="legacy_migration_addon_added">Added</string>
+    <string name="legacy_migration_addon_duplicate">That Add-On is already added</string>
+    <string name="legacy_migration_addon_failed">Could not read that Add-On</string>
+    <string name="legacy_migration_continue_button">Continue</string>
+    <string name="legacy_migration_save_continue_button">Save and continue</string>
+    <string name="legacy_migration_add_another_button">Add another</string>
+    <string name="legacy_migration_skip_button">Skip</string>
 </resources>

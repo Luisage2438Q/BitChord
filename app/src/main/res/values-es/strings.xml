@@ -91,7 +91,7 @@
     <string name="test">Probar</string>
     <string name="testing">Probando…</string>
     <string name="connected">Conectado</string>
-    <string name="account_integrations">Cuenta e integraciones</string>
+    <string name="account_integrations">Cuentas e Integraciones</string>
     <string name="youtube_premium_audio">Audio de YouTube Premium</string>
     <string name="youtube_premium_audio_subtitle">Tengo Premium: reproducir el Opus de mayor calidad a ~256 kbps en lugar de los 160 kbps habituales</string>
     <string name="account_scrobbling">Cuenta y registro de reproducciones</string>
@@ -1807,4 +1807,18 @@
     <string name="legacy_migration_uninstall_body">La versión anterior de BitGuapito (com.dev.bitchord) sigue instalada y ya quedó obsoleta. Puedes desinstalarla de forma segura desde aquí.</string>
     <string name="legacy_migration_uninstall_button">Desinstalar versión anterior</string>
     <string name="legacy_migration_later_button">Más tarde</string>
+    <string name="legacy_migration_notice_body">Tus ajustes, historial de búsqueda y Replay ya se migraron. Antes de desinstalar la versión anterior, necesitarás volver a agregar tu cookie sp_dc de Spotify, tus Add-Ons y tu sesión de YouTube Music (desde Cuentas e Integraciones).</string>
+    <string name="legacy_migration_cookie_title">Cookie sp_dc de Spotify</string>
+    <string name="legacy_migration_cookie_body">Pega tu cookie sp_dc para mantener tu conexión de Spotify. Puedes omitir este paso y configurarla después.</string>
+    <string name="legacy_migration_addons_title">Tus Add-Ons</string>
+    <string name="legacy_migration_addons_body">Pega la URL de tu primer Add-On. Si tienes más, usa "Añadir otro"; si no, toca "Omitir".</string>
+    <string name="legacy_migration_addon_url_label">URL del Add-On</string>
+    <string name="legacy_migration_addons_count">Add-Ons agregados: %1$d</string>
+    <string name="legacy_migration_addon_added">Agregado</string>
+    <string name="legacy_migration_addon_duplicate">Ese Add-On ya está agregado</string>
+    <string name="legacy_migration_addon_failed">No se pudo leer ese Add-On</string>
+    <string name="legacy_migration_continue_button">Continuar</string>
+    <string name="legacy_migration_save_continue_button">Guardar y continuar</string>
+    <string name="legacy_migration_add_another_button">Añadir otro</string>
+    <string name="legacy_migration_skip_button">Omitir</string>
 </resources>
