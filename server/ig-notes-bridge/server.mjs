@@ -289,8 +289,12 @@ const server = http.createServer(async (req, res) => {
         );
       }
       if (replaceResp.ok) {
+        // Give Spotify Connect a brief moment to see the new playlist snapshot,
+        // and pass offset.uri so librespot cannot reuse a stale cached playlist.
+        await new Promise((r) => setTimeout(r, 400));
         playPayload = {
           context_uri: `spotify:playlist:${cleanPlaylistId}`,
+          offset: { uri: track.uri },
           position_ms: Math.max(0, Number(body.positionMs || 0)),
         };
       } else {
@@ -298,6 +302,7 @@ const server = http.createServer(async (req, res) => {
         console.warn(`[sync] playlist replace failed (${replaceResp.status}): ${errText}; falling back to album context`);
       }
     }
+    const usingPlaylist = Boolean(playPayload);
     if (!playPayload) {
       playPayload = track.albumUri
         ? {
@@ -311,20 +316,30 @@ const server = http.createServer(async (req, res) => {
           };
     }
 
-    // Keep repeat=track so if librespot hits an audio_key error on Render it never skips to another album track.
-    await fetch(`https://api.spotify.com/v1/me/player/repeat?state=track&device_id=${encodeURIComponent(deviceId)}`, {
+    // With a 1-track playlist, keep repeat=off (queue naturally ends after 1 track);
+    // with album fallback, keep repeat=track to avoid skipping across the album.
+    const repeatState = usingPlaylist ? "off" : "track";
+    await fetch(`https://api.spotify.com/v1/me/player/repeat?state=${repeatState}&device_id=${encodeURIComponent(deviceId)}`, {
       method: "PUT",
       headers: { Authorization: `Bearer ${accessToken}` },
     }).catch(() => {});
 
-    const playResp = await fetch(playUrl, {
-      method: "PUT",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(playPayload),
-    });
+    const sendPlay = (payload) =>
+      fetch(playUrl, {
+        method: "PUT",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+    let playResp = await sendPlay(playPayload);
+    if (!playResp.ok && usingPlaylist && (playResp.status === 400 || playResp.status === 404)) {
+      // Spotify Connect playlist snapshot can take ~1s to propagate; retry once.
+      await new Promise((r) => setTimeout(r, 800));
+      playResp = await sendPlay(playPayload);
+    }
 
     if (!playResp.ok && playResp.status !== 204) {
       const text = await playResp.text();
